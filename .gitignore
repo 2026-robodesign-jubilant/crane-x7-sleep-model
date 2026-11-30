@@ -10,6 +10,10 @@ __pycache__/
 # 取得して使う依存コード（同梱しない。crane_x7.repos を参照）
 src/crane_x7_description/
 
+# MediaPipe 専用の venv と、ダウンロードして使う手のモデル（同梱しない）
+.venv-mediapipe/
+models/
+
 # 生成される検証結果
 src/arm_control/simulation/results/
 
