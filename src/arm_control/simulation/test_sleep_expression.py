@@ -8,6 +8,8 @@ import unittest
 from unittest.mock import Mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from action_msgs.msg import GoalStatus
+from control_msgs.action import FollowJointTrajectory
 from std_msgs.msg import Float32, String
 
 from sleep_expression import SleepExpression, sleep_cycle, sleep_pose, waiting_pose
@@ -135,6 +137,35 @@ class StartupTest(unittest.TestCase):
         SleepExpression.check_cycle(node, ['points'], 1)
         node.send_trajectory.assert_not_called()
         self.assertFalse(node.pending)
+
+
+class ResultLogTest(unittest.TestCase):
+    def finished(self, kind, status):
+        # rclpy を初期化せずに on_result だけを試すため、__init__ を通さずに作る。
+        node = SleepExpression.__new__(SleepExpression)
+        node.motion_kind = kind
+        node.sleeping = True
+        node.awake_pose = node.sleep_center = [0.] * 7
+        node.blocked = False
+        node.goal_handle = object()
+        node.expression_velocity = Mock()
+        node.now = lambda: 10.
+        node.get_logger = Mock(return_value=Mock())
+        result = SimpleNamespace(status=status, result=SimpleNamespace(
+            error_code=FollowJointTrajectory.Result.SUCCESSFUL, error_string=''))
+        future = SimpleNamespace(result=lambda: result)
+        SleepExpression.on_result(node, future)
+        return node
+
+    def test_return_to_pose_before_sleep_is_logged(self):
+        node = self.finished('waking', GoalStatus.STATUS_SUCCEEDED)
+        self.assertFalse(node.sleeping)
+        node.get_logger().info.assert_called_once_with('睡眠前の姿勢に戻りました')
+
+    def test_aborted_return_is_not_logged_as_reached(self):
+        node = self.finished('waking', GoalStatus.STATUS_ABORTED)
+        node.get_logger().info.assert_not_called()
+        self.assertTrue(node.blocked)
 
 
 class SleepStateInputTest(unittest.TestCase):

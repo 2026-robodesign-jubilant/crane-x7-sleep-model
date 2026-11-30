@@ -259,6 +259,7 @@ class SleepExpression(DrowsinessExpression):
         elif success and self.motion_kind == 'waking':
             self.sleeping = False
             self.awake_pose = self.sleep_center = None
+            self.get_logger().info('睡眠前の姿勢に戻りました')
         elif not success:
             # 手動操作が割り込んだ場合、その姿勢を取り返さない。
             self.sleeping = False
