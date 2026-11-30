@@ -141,10 +141,24 @@ class HardwareTrajectoryTest(unittest.TestCase):
 
     def test_large_tracking_error_does_not_get_blended(self):
         current = [0.] * 7
-        current[3] = math.radians(-6)
-        with self.assertRaisesRegex(ValueError, '5°'):
+        current[3] = math.radians(-9)
+        with self.assertRaisesRegex(ValueError, '8°'):
             hardware_sleep_cycle(current, [0.] * 7, math.radians(3), 6.,
                                  [(-math.pi, math.pi, 1.)] * 7)
+
+    def test_elbow_sag_measured_on_2026_11_30_connects(self):
+        # 2回目の揺れの前に停止したときの実測（肘は目標-120°に対して-125.16°）。
+        center = sleep_pose([math.radians(-12.22)] + [0.] * 5 + [math.radians(-121.38)])
+        current = list(center)
+        current[1] += math.radians(-0.68)
+        current[3] += math.radians(-5.16)
+        current[5] += math.radians(0.30)
+        bounds = [(-2.7, 2.7, 4.8)] * 7
+        points = hardware_sleep_cycle(current, center, math.radians(3), 6., bounds)
+        validate_hardware_trajectory(JointTrajectory(joint_names=JOINTS, points=points),
+                                     current, bounds)
+        self.assertAlmostEqual(points[0].positions[3], current[3])
+        self.assertEqual(list(points[-1].positions), center)
 
     def test_corrected_path_limits_and_speed_are_checked(self):
         current = [0.] * 7

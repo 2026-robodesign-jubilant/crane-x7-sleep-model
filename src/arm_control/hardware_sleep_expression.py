@@ -77,8 +77,14 @@ def start_state_issues(positions, bounds):
     return issues
 
 
+# 実機の肘は重さで目標より約5°垂れたまま保持する（2026-11-30実測: -4.72°, -5.16°。11-02: -4.63°）。
+# 5°上限では2回目の揺れで停止したため、余裕を見て8°まで実測値からつなぐ。
+# 8°でも接続の補正は最大約0.087 rad/sで、揺れと合わせても0.25 rad/s上限より小さい。
+MAX_CONNECT_OFFSET_DEG = 8.0
+
+
 def hardware_sleep_cycle(current, center, amplitude, period, bounds):
-    """Start at measured angles; decay <=5 degree errors over half a cycle.
+    """Start at measured angles; decay <=MAX_CONNECT_OFFSET_DEG errors over half a cycle.
 
     Keep the nominal center fixed. Re-anchoring the center to feedback every
     cycle would accumulate tracking errors. All corrected samples are checked
@@ -89,8 +95,8 @@ def hardware_sleep_cycle(current, center, amplitude, period, bounds):
         raise ValueError('揺れ開始時の角度が不正です: ' + '; '.join(issues))
     offsets = [actual - target for actual, target in zip(current, center)]
     for name, offset in zip(JOINTS, offsets):
-        if not math.isfinite(offset) or abs(offset) > math.radians(5):
-            raise ValueError(f'睡眠姿勢とのずれが5°を超えています: {name}, '
+        if not math.isfinite(offset) or abs(offset) > math.radians(MAX_CONNECT_OFFSET_DEG):
+            raise ValueError(f'睡眠姿勢とのずれが{MAX_CONNECT_OFFSET_DEG:g}°を超えています: {name}, '
                              f'差{math.degrees(offset):.3f}°。保持・負荷を確認してください')
     points = sleep_cycle(center, amplitude, period, bounds)
     for point in points:
