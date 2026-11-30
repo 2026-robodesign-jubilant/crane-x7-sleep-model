@@ -9,6 +9,8 @@
 2. 位置をその向きに並べ直し（射影）、向きを変えた回数（切り返し）を数える。
    小さな揺れを数えないよう、端から amplitude 以上戻ったときだけ切り返しと数える。
 3. 直近 window 秒に切り返しが min_reversals 回以上あれば手振り。
+
+カメラが動いたときは、背景の動き（`apply_camera_motion`）で過去の位置を今のコマの見え方に直してから数える。
 """
 
 from collections import deque
@@ -69,6 +71,15 @@ class WaveDetector:
         self.last_seen = None
         self.last_time = None
 
+    def apply_camera_motion(self, matrix):
+        """前のコマ→今のコマの画面の動き（2×3 の行列、幅の単位）で、残っている位置を今のコマの見え方に直す。
+
+        カメラ（アームの先端）が動くと、止まっている手も画面の中で動いて見える。
+        背景の動きから求めたこの行列で過去の位置を動かしておくと、手そのものが動いた分だけが残る。
+        """
+        (a, b, c), (d, e, f) = matrix
+        self.history = deque((t, a * x + b * y + c, d * x + e * y + f) for t, x, y in self.history)
+
     def update(self, t, point):
         """1フレーム分を入れて、今手振りしているかを返す。point は (x, y)、手が見えなければ None。"""
         if self.last_time is not None and t < self.last_time:
@@ -92,6 +103,38 @@ class WaveDetector:
     def waving(self, t):
         recent = sum(1 for r in self.reversals if 0 <= t - r <= self.window)
         return recent >= self.min_reversals
+
+
+class MotionGate:
+    """アームが動いている間と、止まってから settle 秒は手振りを数えない、という判定。
+
+    起こすのは眠って静止してからが多いので、動いている間は数えない（2026-11-30 かいとさん）。
+    「動いている」は、表現ノードの /expression_active が True か、関節の速さ（ノルム）が threshold を超えたとき。
+    どちらも stale 秒届かなければ、動いていないものとして扱う（内蔵カメラで試すときは関節情報がない）。
+    """
+
+    def __init__(self, threshold=0.05, settle=0.5, stale=1.0):
+        self.threshold = threshold  # [rad/s] activity_monitor の vel_threshold と同じ
+        self.settle = settle        # [s] 止まってから数え始めるまで
+        self.stale = stale          # [s] これより古い入力は使わない
+        self.last_motion = None     # 最後に「動いている」と分かった時刻
+        self.expression_active = False
+        self.expression_stamp = None
+
+    def joint_speed(self, t, speed):
+        if speed > self.threshold:
+            self.last_motion = t
+
+    def expression(self, t, active):
+        self.expression_active, self.expression_stamp = active, t
+        if active:
+            self.last_motion = t
+
+    def blocked(self, t):
+        if (self.expression_active and self.expression_stamp is not None
+                and 0 <= t - self.expression_stamp <= self.stale):
+            return True
+        return self.last_motion is not None and 0 <= t - self.last_motion < self.settle
 
 
 class WakePacer:

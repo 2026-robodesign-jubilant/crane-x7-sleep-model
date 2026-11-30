@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from wave_detector import WakePacer, WaveDetector, principal_axis, reversal_times
+from wave_detector import MotionGate, WakePacer, WaveDetector, principal_axis, reversal_times
 
 FPS = 30.0
 
@@ -100,6 +100,43 @@ class WaveDetectorTest(unittest.TestCase):
         results = run(WaveDetector(), moves)
         self.assertTrue(results[-1][1])
 
+    def run_with_camera(self, hand_world, camera_shift, compensate):
+        """手の位置（机に対して）とカメラのずれ（画面上）を合わせて、30 fps で入れる。"""
+        detector = WaveDetector()
+        results, previous = [], None
+        for i, (hand, shift) in enumerate(zip(hand_world, camera_shift)):
+            t = i / FPS
+            if compensate and previous is not None:
+                dx, dy = shift[0] - previous[0], shift[1] - previous[1]
+                detector.apply_camera_motion([[1, 0, dx], [0, 1, dy]])
+            previous = shift
+            results.append((t, detector.update(t, (hand[0] + shift[0], hand[1] + shift[1]))))
+        return results
+
+    def test_camera_shaking_does_not_look_like_a_wave_after_correction(self):
+        # 書類追従などでカメラが 2 Hz・片側5%で小刻みに動き、手は止まっている場合。
+        frames = int(3.0 * FPS)
+        hand = [(0.5, 0.4)] * frames
+        shake = [(p[0] - 0.5, p[1] - 0.4) for p in sway(2.0, 0.05, 3.0, 30)]
+        self.assertIsNotNone(first_true(self.run_with_camera(hand, shake, compensate=False)))  # 直さないと誤認識
+        self.assertIsNone(first_true(self.run_with_camera(hand, shake, compensate=True)))
+
+    def test_wave_is_still_found_while_the_camera_moves(self):
+        frames = int(3.0 * FPS)
+        hand = sway(2.0, 0.05, 3.0, 90)  # 縦に振る
+        shake = [(p[0] - 0.5, p[1] - 0.4) for p in sway(1.3, 0.05, 3.0, 0)]  # カメラは横に揺れる
+        results = self.run_with_camera(hand, shake, compensate=True)
+        self.assertIsNotNone(first_true(results))
+        self.assertTrue(results[-1][1])
+
+    def test_rotation_is_applied_to_history(self):
+        detector = WaveDetector()
+        detector.update(0.0, (1.0, 0.0))
+        detector.apply_camera_motion([[0, -1, 0], [1, 0, 0]])  # 90° 回転
+        _, x, y = detector.history[0]
+        self.assertAlmostEqual(x, 0.0)
+        self.assertAlmostEqual(y, 1.0)
+
     def test_stops_after_waving_ends(self):
         results = run(WaveDetector(), sway(2.0, 0.05, 2.0, 45) + [(0.5, 0.4)] * int(2.0 * FPS))
         stopped = [t for t, waving in results if t > 2.0 and not waving]
@@ -121,6 +158,30 @@ class WaveDetectorTest(unittest.TestCase):
         detector = WaveDetector()
         run(detector, sway(2.0, 0.05, 2.0), start=10.0)
         self.assertFalse(detector.update(0.0, (0.5, 0.4)))
+
+
+class MotionGateTest(unittest.TestCase):
+    def test_joint_motion_blocks_until_settled(self):
+        gate = MotionGate(threshold=0.05, settle=0.5)
+        self.assertFalse(gate.blocked(0.0))       # 関節情報がない（内蔵カメラ）なら止めない
+        gate.joint_speed(1.0, 0.03)               # 止まっているときの小さな揺れ
+        self.assertFalse(gate.blocked(1.0))
+        gate.joint_speed(2.0, 0.2)                # 書類追従などで動いた
+        self.assertTrue(gate.blocked(2.0))
+        self.assertTrue(gate.blocked(2.4))        # 止まって0.5秒たつまでは数えない
+        self.assertFalse(gate.blocked(2.6))
+
+    def test_expression_blocks_while_active_and_fresh(self):
+        gate = MotionGate(settle=0.5, stale=1.0)
+        gate.expression(0.0, True)                # 揺れ・姿勢の移動の最中
+        self.assertTrue(gate.blocked(0.9))
+        self.assertFalse(gate.blocked(1.6))       # True のまま届かなくなったら止めない
+        gate.expression(2.0, False)
+        self.assertFalse(gate.blocked(2.6))
+        gate.expression(3.0, True)
+        gate.expression(3.1, False)               # 動き終わっても settle の間は数えない
+        self.assertTrue(gate.blocked(3.4))
+        self.assertFalse(gate.blocked(3.6))
 
 
 class WakePacerTest(unittest.TestCase):

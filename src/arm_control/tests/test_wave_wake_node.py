@@ -2,12 +2,18 @@
 
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from wave_wake_node import FrameStats, draw_debug, image_to_rgb, wrist_point
+import cv2
+
+from sensor_msgs.msg import JointState
+
+from wave_wake_node import (FrameStats, arm_joint_speed, draw_debug, estimate_camera_motion, hand_box,
+                            image_to_rgb, to_width_units, wrist_point)
 
 
 class ImageToRgbTest(unittest.TestCase):
@@ -55,6 +61,58 @@ class DrawDebugTest(unittest.TestCase):
         np.testing.assert_array_equal(out[24, 50], (0, 0, 0))        # 横には線がない
 
 
+def textured(width=320, height=240, seed=0):
+    """机の木目の代わりの模様（ランダムな明るさの四角）。"""
+    rng = np.random.default_rng(seed)
+    small = rng.integers(0, 255, (height // 8, width // 8), dtype=np.uint8)
+    return cv2.GaussianBlur(cv2.resize(small, (width, height), interpolation=cv2.INTER_NEAREST), (5, 5), 0)
+
+
+def warp(gray, matrix):
+    return cv2.warpAffine(gray, np.array(matrix, np.float32), gray.shape[::-1],
+                          borderMode=cv2.BORDER_REFLECT)
+
+
+class CameraMotionTest(unittest.TestCase):
+    def test_shift_of_background_is_measured(self):
+        before = textured()
+        after = warp(before, [[1, 0, 6], [0, 1, -4]])
+        matrix = estimate_camera_motion(before, after)
+        self.assertIsNotNone(matrix)
+        self.assertAlmostEqual(matrix[0][2], 6, delta=0.5)
+        self.assertAlmostEqual(matrix[1][2], -4, delta=0.5)
+
+    def test_rotation_is_measured(self):
+        before = textured()
+        rotation = cv2.getRotationMatrix2D((160, 120), 3.0, 1.0)  # 3°
+        matrix = estimate_camera_motion(before, warp(before, rotation))
+        self.assertIsNotNone(matrix)
+        np.testing.assert_allclose(matrix, rotation, atol=0.6)
+
+    def test_hand_region_is_ignored(self):
+        # 背景は止まっていて、手（明るい四角）だけが大きく動く。手の四角を除けば「動いていない」と出る。
+        before = textured()
+        after = before.copy()
+        before[80:160, 100:180] = 250
+        after[80:160, 130:210] = 250
+        matrix = estimate_camera_motion(before, after, exclude=(90, 70, 220, 170))
+        self.assertIsNotNone(matrix)
+        self.assertLess(np.hypot(matrix[0][2], matrix[1][2]), 0.5)
+
+    def test_plain_background_cannot_be_measured(self):
+        flat = np.full((240, 320), 128, np.uint8)
+        self.assertIsNone(estimate_camera_motion(flat, flat))
+
+    def test_units_and_hand_box(self):
+        self.assertEqual(to_width_units([[1, 0, 32], [0, 1, -16]], 320), [[1, 0, 0.1], [0, 1, -0.05]])
+        points = [SimpleNamespace(x=x, y=y) for x, y in ((0.4, 0.4), (0.6, 0.6))]
+        x0, y0, x1, y1 = hand_box(points, 320, 240)
+        self.assertLess(x0, 128)
+        self.assertGreater(x1, 192)
+        self.assertGreaterEqual(x0, 0)
+        self.assertLessEqual(y1, 240)
+
+
 class FrameStatsTest(unittest.TestCase):
     def test_summary_every_period(self):
         stats = FrameStats(5.0, 'MediaPipe')
@@ -69,6 +127,27 @@ class FrameStatsTest(unittest.TestCase):
         stats = FrameStats(0.0)
         self.assertIsNone(stats.add(0.0, 1.0))
         self.assertIsNone(stats.add(10.0, 1.0))
+
+
+class ArmJointSpeedTest(unittest.TestCase):
+    NAMES = ['crane_x7_shoulder_fixed_part_pan_joint', 'crane_x7_shoulder_revolute_part_tilt_joint',
+             'crane_x7_gripper_finger_a_joint']
+
+    def test_uses_velocity_without_gripper(self):
+        msg = JointState(name=self.NAMES, position=[0., 0., 0.], velocity=[0.3, 0.4, 5.0])
+        self.assertAlmostEqual(arm_joint_speed(msg, None, 0.0), 0.5)  # グリッパーの 5.0 は入れない
+
+    def test_falls_back_to_position_difference(self):
+        msg = JointState(name=self.NAMES, position=[0.1, 0.0, 1.0])
+        self.assertIsNone(arm_joint_speed(msg, None, 1.0))
+        previous = (0.9, {self.NAMES[0]: 0.09, self.NAMES[1]: 0.0, self.NAMES[2]: 0.0})
+        self.assertAlmostEqual(arm_joint_speed(msg, previous, 1.0), 0.1)
+
+
+class PausedDrawTest(unittest.TestCase):
+    def test_paused_bar_is_blue(self):
+        out = draw_debug(np.zeros((48, 64, 3), np.uint8), (0.5, 0.5), False, paused=True)
+        np.testing.assert_array_equal(out[0, 0], (0, 120, 255))
 
 
 class WristPointTest(unittest.TestCase):
