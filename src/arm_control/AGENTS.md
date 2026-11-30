@@ -25,8 +25,11 @@
 - このフォルダ自体はまだ ament パッケージではない。Python スクリプトをlaunchから起動している。
 - 通常の表現ノードはGazebo用の確認を行う。実機用は別の入口
   `hardware_sleep_expression.py` と `hardware_activity.launch.py` を使う。
-  `HARDWARE_MOTION.md`を読む。ユーザー指定の公式D435取り付け図を前提に進める。
-  2026-11-30 に実機で「待機→揺れ→静止→`/wake` で復帰」を確認し、同日午後に3回続けて再現した。
+  `HARDWARE_MOTION.md`を読む。2026-11-30 に実機（RealSense付き）で「待機→揺れ→静止→`/wake` で復帰」を確認し、
+  同日午後に3回続けて再現した。その後 RealSense を外してウェブカメラを先端に付けることになった。
+  実機launchの衝突モデルはD435付きのままなので、ウェブカメラの形を入れて照合するまで実機の動作を開始しない。
+- 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
+  `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
 - ユーザーから「動作指示は送らないで」と指定されている。
   エージェントは読み取り・ローカル修正/テストを行い、実機の起動/再起動や動作指令は送らない。
 

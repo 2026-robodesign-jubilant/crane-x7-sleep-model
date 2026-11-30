@@ -59,8 +59,9 @@ Gazebo、RViz、活動度・眠気ノード、グラフ、睡眠表現が起動�
 
 `crane_x7_ros`で実機の睡眠表現を動かす準備と操作は
 [実機動作の手順](HARDWARE_MOTION.md) を参照してください。
-RealSenseはユーザー指定の公式D435取り付け図を前提とします。2026-11-30 に実機で
-「待機→揺れ→静止→`/wake` で復帰」を確認し、続けて3回再現しました。
+2026-11-30 に実機（RealSense付き）で「待機→揺れ→静止→`/wake` で復帰」を確認し、続けて3回再現しました。
+**その後 RealSense を外してウェブカメラを先端に付けることになりました。** 実機launchの衝突モデルは
+D435付きのままなので、ウェブカメラの形と位置をモデルに入れるまで実機の動作を開始しないでください。
 起動後はユーザーが開始サービスを操作するまで待機します。
 
 実機の関節情報から活動度・眠気だけを見る場合は
@@ -78,6 +79,47 @@ ros2 launch ./src/arm_control/hardware_readonly.launch.py port:=/dev/ttyUSB0
 トルク・位置指令・設定の書き換えを行いません。事前の支持・接続確認は上記手順書を参照。
 すでに配信中の関節情報だけを受け取る場合は `hardware_observation.launch.py` を使用します。
 実機試験は未実施です。
+
+## 手振りで起こす（内蔵カメラで試す）
+
+カメラの前で手を振ると、手振りの間 0.5 秒ごとに `/wake` を出して眠気を下げます。
+直近の手首の位置から「いちばん大きく揺れている向き」を求め、その向きで動きが向きを変えた回数（切り返し）を数えます。
+1.5 秒以内に 2 回、かつ画面幅の約 8% 以上戻ったら手振りとみなします（`wave_detector.py`）。
+左右・上下・斜めのどの向きに振っても同じように数えるので、カメラが回って付いていても使えます。
+確認用の画像では、手首の四角を通る白い線がその向きです。
+今はノートPCの内蔵カメラで試せます。本番はアーム先端のウェブカメラ（2026-11-30 決定）で、
+`device:=N`（`/dev/videoN`）で切り替えます。RealSense と深度の条件（手が机から浮いているか）は使わないことになりました。
+
+MediaPipe は専用の venv に入れます（ROS は `--system-site-packages` で使い、NumPy は ROS と同じ 1.26.4 に固定）。
+画像は cv_bridge を使わずに自前で変換します。初回だけ、リポジトリのルートで次を実行します。
+
+```bash
+sudo apt install python3-venv
+python3 -m venv --system-site-packages .venv-mediapipe
+touch .venv-mediapipe/COLCON_IGNORE
+printf 'numpy==1.26.4\n' > .venv-mediapipe/constraints.txt
+.venv-mediapipe/bin/python -m pip install -c .venv-mediapipe/constraints.txt mediapipe==1.2.3 opencv-contrib-python==4.11.0.86
+mkdir -p models
+curl -o models/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+```
+
+`opencv-contrib-python` を 4.11 にするのは、それより新しい版が NumPy 2 を必要とするためです。
+`.venv-mediapipe/` と `models/` はコミット対象外です。
+
+起動（内蔵カメラ・手振り判定・眠気ノード・確認用の画像表示。アームは動かしません）:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+ros2 launch ./src/arm_control/wave_webcam.launch.py k_up:=0.3
+```
+
+`k_up:=0.3` にすると約 6 秒で asleep になります（既定は 0.03）。ただし眠くなる力も10倍なので、
+起こすには **3 秒以上続けて** 振ります。2 秒ほど（`/wake` 4回）では眠気が約 0.55 までしか下がらず、
+起床の 0.4 未満に届きません（2026-11-30 に実際にこうなった）。既定の 0.03 なら約 2 秒で起きます。
+画像の上端が緑なら手振り中、灰ならなし。手首には四角が付きます。
+カメラの画像は既定で 320×240 です。640×480（1枚 0.92 MB）にすると Fast DDS の共有メモリの上限（既定 0.5 MB）を超え、
+判定ノードに届くのが約 7 コマ/秒に落ちて画面が固まります。判定ノードは 5 秒ごとに受け取ったコマ数と処理時間をログに出します。
+別の端末で `ros2 topic echo /sleep_state` や `ros2 topic echo /wake` を見るときは、同じ `ROS_DOMAIN_ID` にします。
 
 ## テスト
 
