@@ -31,7 +31,7 @@ source install/setup.bash
 ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
 ```
 
-Gazebo、RViz、活動度・眠気ノード、グラフ、睡眠表現が起動します。
+Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、睡眠表現が起動します。
 起動後、関節情報とMoveItの準備ができたら、睡眠姿勢に近い待機姿勢
 （肩20°・肘−120°・手首−80°、先端は下向き）へ一度移動して待機します。
 静止状態から約30秒で眠気が0.6に達して `drowsy` になり、MoveItで頭を下げます。
@@ -48,7 +48,11 @@ Gazebo、RViz、活動度・眠気ノード、グラフ、睡眠表現が起動�
 ```
 
 眠気は活動度が高いと増加が遅くなり、`/wake`（手振り1回分）の刺激で下がります。
-`/wake` を出す手振り認識、LED、書類追従は未実装です。
+`led_node.py` は `/sleep_state` と `/drowsiness` から LED の明るさ（0〜1）を作り、`/led_brightness` に配信します。
+起きている間は常に点灯、うとうと中は眠いほど暗く（0.8→0.3）ときどきまばたき（3〜6秒おき）、
+眠っている間は約4秒周期で0.05〜0.4をゆっくり往復します。グラフに `LED` として表示されます。
+実際に光らせる機材と経路は未定で、決まったら `/led_brightness` を受け取るノードを足します。
+書類追従は未実装です。
 `drowsiness_expression.py` は以前の肩のみを動かす表現で、通常起動では `sleep_expression.py` を使います。
 
 別端末で確認する場合は ROS 環境を読み込み、`export ROS_DOMAIN_ID=87` を設定してください。

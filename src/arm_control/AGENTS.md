@@ -21,7 +21,7 @@
 - 通常起動の睡眠表現は `sleep_expression.py`。`drowsiness_expression.py` は旧表現と共通処理。
 - `/joint_states` → 活動度 → 眠気 → 表現動作。表現の指令角速度（`/expression_joint_velocity`）を活動度から差し引く。
 - 活動度は眠気の増加を遅くする。眠気ノードは `/wake` を外部刺激として眠気を下げ、`/sleep_state`
-  （awake/drowsy/asleep）を配信する（2026-11-16）。表現ノードは `/sleep_state` で動く（drowsyで揺れ、asleepで静止）。`/wake` を出す手振り認識、LED、書類追従は未実装。
+  （awake/drowsy/asleep）を配信する（2026-11-16）。表現ノードは `/sleep_state` で動く（drowsyで揺れ、asleepで静止）。書類追従は未実装。
 - このフォルダ自体はまだ ament パッケージではない。Python スクリプトをlaunchから起動している。
 - 通常の表現ノードはGazebo用の確認を行う。実機用は別の入口
   `hardware_sleep_expression.py` と `hardware_activity.launch.py` を使う。
@@ -30,6 +30,8 @@
   実機launchの衝突モデルはD435付きのままなので、ウェブカメラの形を入れて照合するまで実機の動作を開始しない。
 - 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
+- LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
+  機材と制御経路は未定で、実際に光らせる部分はない。手動launchと実機launchで起動する。
 - ユーザーから「動作指示は送らないで」と指定されている。
   エージェントは読み取り・ローカル修正/テストを行い、実機の起動/再起動や動作指令は送らない。
 
@@ -44,7 +46,10 @@ source /opt/ros/jazzy/setup.bash
 python3 src/arm_control/simulation/test_drowsiness.py
 python3 src/arm_control/simulation/test_drowsiness_expression.py
 python3 src/arm_control/simulation/test_sleep_expression.py
+python3 src/arm_control/tests/test_led_node.py
 ```
+
+`src/arm_control/tests/` の他のテストも同じように1ファイルずつ実行できる。
 
 画面で動作を見る場合:
 

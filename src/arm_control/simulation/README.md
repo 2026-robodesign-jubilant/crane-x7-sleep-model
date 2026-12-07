@@ -19,8 +19,8 @@ source install/setup.bash
 ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
 ```
 
-Gazebo・RViz・活動度ノード・眠気ノード・2本のグラフを一括起動します。
-グラフのウィンドウ名は `CRANE-X7 activity & drowsiness` です。
+Gazebo・RViz・活動度ノード・眠気ノード・LEDノード・3本のグラフ（活動度・眠気・LEDの明るさ）を一括起動します。
+グラフのウィンドウ名は `CRANE-X7 activity, drowsiness & LED` です。
 凡例の `/activity/data` が活動度、`/drowsiness/data` が眠気度です。
 データが準備できるまで自動的に接続を再試行し、画面下部に現在値と受信数を表示します。
 静止時の0の線も見えるよう、縦軸には余白を設けています。
