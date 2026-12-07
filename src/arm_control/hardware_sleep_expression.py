@@ -14,7 +14,8 @@ from std_msgs.msg import Bool
 from std_srvs.srv import SetBool
 
 from drowsiness_expression import JOINTS
-from sleep_expression import SleepExpression, sleep_cycle
+from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, breath_cycle,
+                              sleep_cycle)
 
 
 def floor_scene(top):
@@ -90,6 +91,17 @@ def hardware_sleep_cycle(current, center, amplitude, period, bounds):
     cycle would accumulate tracking errors. All corrected samples are checked
     for limits here and for collisions through the normal MoveIt validity path.
     """
+    return connect_from_measured(current, center, bounds, period / 2,
+                                 lambda: sleep_cycle(center, amplitude, period, bounds))
+
+
+def hardware_breath_cycle(current, center, bounds):
+    """呼吸1回。うとうとと同じく実測から始め、ずれは呼吸1回分かけて消す（補正をゆっくりにする）。"""
+    return connect_from_measured(current, center, bounds, BREATH_INHALE + BREATH_EXHALE,
+                                 lambda: breath_cycle(center, bounds))
+
+
+def connect_from_measured(current, center, bounds, blend, make_points):
     issues = start_state_issues(current, bounds)
     if issues:
         raise ValueError('揺れ開始時の角度が不正です: ' + '; '.join(issues))
@@ -98,13 +110,13 @@ def hardware_sleep_cycle(current, center, amplitude, period, bounds):
         if not math.isfinite(offset) or abs(offset) > math.radians(MAX_CONNECT_OFFSET_DEG):
             raise ValueError(f'睡眠姿勢とのずれが{MAX_CONNECT_OFFSET_DEG:g}°を超えています: {name}, '
                              f'差{math.degrees(offset):.3f}°。保持・負荷を確認してください')
-    points = sleep_cycle(center, amplitude, period, bounds)
+    points = make_points()
     for point in points:
         elapsed = point.time_from_start.sec + point.time_from_start.nanosec * 1e-9 - 0.1
-        u = min(1.0, max(0.0, elapsed / (period / 2)))
+        u = min(1.0, max(0.0, elapsed / blend))
         # Quintic correction has zero velocity/acceleration at both ends.
         weight = 1 - 10 * u**3 + 15 * u**4 - 6 * u**5
-        rate = -30 * u**2 * (1 - u)**2 / (period / 2)
+        rate = -30 * u**2 * (1 - u)**2 / blend
         for index, (offset, (lower, upper, velocity)) in enumerate(zip(offsets, bounds)):
             point.positions[index] += offset * weight
             point.velocities[index] += offset * rate
@@ -208,6 +220,9 @@ class HardwareSleepExpression(SleepExpression):
         if differences:
             self.get_logger().info('実測姿勢から揺れへ接続します（中心は固定）: ' + differences)
         return points
+
+    def make_breath_cycle(self):
+        return hardware_breath_cycle(self.positions, self.sleep_center, self.bounds)
 
     def on_goal(self, future):
         super().on_goal(future)

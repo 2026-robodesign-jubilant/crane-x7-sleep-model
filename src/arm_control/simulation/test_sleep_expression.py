@@ -12,7 +12,8 @@ from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory
 from std_msgs.msg import Float32, String
 
-from sleep_expression import SleepExpression, sleep_cycle, sleep_pose, waiting_pose
+from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, breath_cycle,
+                              breath_fill, sleep_cycle, sleep_pose, waiting_pose)
 
 
 class SleepPoseTest(unittest.TestCase):
@@ -82,6 +83,38 @@ class SleepPoseTest(unittest.TestCase):
             sleep_cycle(sleep_pose([0.] * 7), math.radians(3), 6., bounds)
 
 
+class BreathTest(unittest.TestCase):
+    def points(self):
+        center = sleep_pose([0.] * 7)
+        return center, breath_cycle(center, [(-math.pi, math.pi, 1.)] * 7)
+
+    def test_breath_rises_two_degrees_from_sleep_pose_and_returns(self):
+        center, points = self.points()
+        shoulder = [p.positions[1] - center[1] for p in points]
+        self.assertAlmostEqual(min(shoulder), 0.)
+        self.assertAlmostEqual(max(shoulder), math.radians(2), places=4)
+        self.assertEqual(list(points[0].positions), center)
+        self.assertEqual(list(points[-1].positions), center)
+        self.assertEqual(list(points[-1].velocities), [0.] * 7)
+        for point in points:
+            self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), -math.pi)
+
+    def test_breath_is_slower_than_the_wave_gate_threshold(self):
+        # 手振り検出・活動度は関節の速さのノルムが0.05 rad/sを超えると「動いている」とみなす。
+        _, points = self.points()
+        fastest = max(math.hypot(*p.velocities) for p in points)
+        self.assertLess(fastest, .045)
+
+    def test_inhale_is_shorter_than_exhale(self):
+        self.assertLess(BREATH_INHALE, BREATH_EXHALE)
+        self.assertAlmostEqual(BREATH_INHALE + BREATH_EXHALE, 4.)  # LED の breath_period と同じ
+        self.assertEqual(breath_fill(0.), (0., 0.))
+        self.assertAlmostEqual(breath_fill(BREATH_INHALE)[0], 1.)
+        self.assertGreater(breath_fill(BREATH_INHALE / 2)[1], 0.)
+        self.assertLess(breath_fill(BREATH_INHALE + BREATH_EXHALE / 2)[1], 0.)
+        self.assertEqual(breath_fill(10.), (0., 0.))
+
+
 class StartupTest(unittest.TestCase):
     def make_node(self):
         node = SimpleNamespace(
@@ -92,6 +125,7 @@ class StartupTest(unittest.TestCase):
             startup_attempted=False, sleepiness=0., sleep_state='awake', sleeping=False,
             positions=[0.] * 7, amplitude=math.radians(3), period=6.,
             make_sleep_cycle=Mock(return_value=['points']), check_cycle=Mock(),
+            make_breath_cycle=Mock(return_value=['breath']),
         )
         return node
 
@@ -150,12 +184,15 @@ class StartupTest(unittest.TestCase):
         node.check_cycle.assert_called_once_with(['points'], 0)
         self.assertTrue(node.pending)
 
-    def test_asleep_holds_still_at_sleep_pose(self):
+    def test_asleep_breathes_without_marking_expression_active(self):
         node = self.sleeping_node('asleep')
         SleepExpression.update(node)
-        node.check_cycle.assert_not_called()
+        node.check_cycle.assert_called_once_with(['breath'], 0, 'breath')
         node.plan_pose.assert_not_called()
+        self.assertTrue(node.pending)
+        # 呼吸中も手振りを数えられるよう、表現中の印を出さない。
         self.assertFalse(node.active)
+        node.expression.publish.assert_not_called()
 
     def test_awake_returns_to_pose_before_sleep(self):
         node = self.sleeping_node('awake')
@@ -168,6 +205,16 @@ class StartupTest(unittest.TestCase):
         SleepExpression.check_cycle(node, ['points'], 1)
         node.send_trajectory.assert_not_called()
         self.assertFalse(node.pending)
+
+    def test_breath_is_sent_only_while_asleep(self):
+        for state, sent in (('asleep', True), ('awake', False), ('drowsy', False)):
+            with self.subTest(state=state):
+                node = self.sleeping_node(state)
+                node.send_trajectory = Mock()
+                SleepExpression.check_cycle(node, ['breath'], 1, 'breath')
+                self.assertEqual(node.send_trajectory.called, sent)
+                if sent:
+                    self.assertEqual(node.send_trajectory.call_args.args[1], 'breath')
 
 
 class ResultLogTest(unittest.TestCase):
@@ -192,6 +239,27 @@ class ResultLogTest(unittest.TestCase):
         node = self.finished('waking', GoalStatus.STATUS_SUCCEEDED)
         self.assertFalse(node.sleeping)
         node.get_logger().info.assert_called_once_with('睡眠前の姿勢に戻りました')
+
+    def test_breath_end_publishes_exhaled(self):
+        node = SleepExpression.__new__(SleepExpression)
+        node.breath = Mock()
+        node.motion_kind = 'breath'
+        with unittest.mock.patch.object(SleepExpression.__mro__[1], 'on_result'):
+            node.sleeping = True
+            SleepExpression.on_result(node, SimpleNamespace(result=lambda: SimpleNamespace(
+                status=GoalStatus.STATUS_SUCCEEDED, result=SimpleNamespace(
+                    error_code=FollowJointTrajectory.Result.SUCCESSFUL))))
+        self.assertEqual(node.breath.publish.call_args.args[0].data, 0.)
+        self.assertTrue(node.sleeping)
+
+    def test_breath_feedback_publishes_fill_not_expression_velocity(self):
+        node = SleepExpression.__new__(SleepExpression)
+        node.breath, node.expression_velocity = Mock(), Mock()
+        node.motion_kind, node.motion_start = 'breath', 10.
+        node.now = lambda: 10. + .1 + BREATH_INHALE
+        SleepExpression.on_feedback(node, None)
+        self.assertAlmostEqual(node.breath.publish.call_args.args[0].data, 1.)
+        node.expression_velocity.publish.assert_not_called()
 
     def test_aborted_return_is_not_logged_as_reached(self):
         node = self.finished('waking', GoalStatus.STATUS_ABORTED)

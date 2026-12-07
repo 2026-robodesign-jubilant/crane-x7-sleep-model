@@ -9,6 +9,9 @@ LED の機材と制御経路は未定なので、このノードは明るさ（0
 | awake  | 常に点灯（1.0） |
 | drowsy | 眠いほど暗く（S=0.6で0.8 → S=0.85で0.3）、ときどき一瞬消える“まばたき”。眠いほど間隔が長い |
 | asleep | 呼吸のようにゆっくり明暗（約4秒周期、0.05〜0.4） |
+
+asleep では、睡眠表現が配信する /breath（吸い込んだ量 0〜1）があればそれに合わせる（吸うと明るい。2026-12-07）。
+breath_timeout 秒届かなければ、自分の4秒周期で明暗する。
 """
 
 import math
@@ -53,6 +56,7 @@ class LedPattern:
         self.blink_phase = 0.0      # 0→1 で次のまばたき。眠気で進む速さが変わる
         self.blink_elapsed = None   # まばたき中なら開始からの時間
         self.base = None            # まばたきを除いた明るさ
+        self.source = None          # 睡眠中の明暗のもと（'motion'＝/breath、'own'＝自分の周期）
         self.offset = 0.0           # 状態が変わった瞬間の明るさの差。時間とともに0へ減らす
 
     def check(self):
@@ -78,10 +82,13 @@ class LedPattern:
         ratio = (drowsiness - p['drowsy_threshold']) / (p['sleep_threshold'] - p['drowsy_threshold'])
         return min(max(ratio, 0.0), 1.0)
 
-    def target(self, state, drowsiness):
+    def target(self, state, drowsiness, breath=None):
         p = self.p
         if state == 'drowsy':
             return lerp(p['drowsy_bright'], p['drowsy_dim'], self.depth(drowsiness))
+        if state == 'asleep' and breath is not None:
+            # 体の呼吸に合わせる：吸いきって明るく、吐ききって暗く。
+            return lerp(p['breath_low'], p['breath_high'], min(max(breath, 0.0), 1.0))
         if state == 'asleep':
             # 眠った瞬間は明るいほう（breath_high）から始め、うとうとの暗さから飛ばないようにする。
             wave = (1.0 + math.cos(2.0 * math.pi * self.time_in_state / p['breath_period'])) / 2.0
@@ -109,17 +116,21 @@ class LedPattern:
         # 1 → 0 → 1 となめらかに閉じて開く。
         return (1.0 + math.cos(2.0 * math.pi * self.blink_elapsed / p['blink_duration'])) / 2.0
 
-    def step(self, state, drowsiness, dt):
+    def step(self, state, drowsiness, dt, breath=None):
+        """breath は体の呼吸の吸い込んだ量（0〜1）。None なら自分の周期で明暗する。"""
         changed = state != self.state
         if changed:
             self.state, self.time_in_state = state, 0.0
             self.blink_phase, self.blink_elapsed = 0.0, None
         else:
             self.time_in_state += dt
-        target = self.target(state, drowsiness)
-        if changed and self.base is not None:
+        source = 'motion' if state == 'asleep' and breath is not None else 'own'
+        switched = source != self.source
+        self.source = source
+        target = self.target(state, drowsiness, breath)
+        if (changed or switched) and self.base is not None:
             # 切り替え直前の明るさとの差だけを残し、時定数 transition_tau で消す。
-            # 呼吸の波そのものには遅れをかけない。
+            # 呼吸の波そのものには遅れをかけない。体の呼吸に合わせ始めたときも同じ。
             self.offset = self.base - target
         else:
             self.offset *= math.exp(-dt / self.p['transition_tau'])
@@ -134,6 +145,8 @@ class LedNode(Node):
         read_only = ParameterDescriptor(description='起動時に設定する。', read_only=True)
         self.declare_parameter('update_rate', 50.0, read_only)
         self.declare_parameter('state_timeout', 1.0, read_only)
+        # 呼吸と呼吸の間（衝突確認など）は0.5秒ほど届かない。それより長く途切れたら自分の周期に戻る。
+        self.declare_parameter('breath_timeout', 2.0, read_only)
         for name, default in PATTERN_DEFAULTS.items():
             self.declare_parameter(name, default, read_only)
         rate = self.get_parameter('update_rate').value
@@ -141,6 +154,9 @@ class LedNode(Node):
             raise ValueError('update_rate must be positive')
         self.pattern = LedPattern(**{name: self.get_parameter(name).value for name in PATTERN_DEFAULTS})
         self.state_timeout_ns = int(self.get_parameter('state_timeout').value * 1e9)
+        self.breath_timeout_ns = int(self.get_parameter('breath_timeout').value * 1e9)
+        self.breath = None
+        self.last_breath_ns = None
 
         # 眠気ノードの初期状態と同じ awake から始める（届くまでは常に点灯）。
         self.sleep_state = 'awake'
@@ -149,6 +165,7 @@ class LedNode(Node):
         self.previous_update_ns = None
         self.create_subscription(String, '/sleep_state', self.on_sleep_state, 10)
         self.create_subscription(Float32, '/drowsiness', self.on_drowsiness, 10)
+        self.create_subscription(Float32, '/breath', self.on_breath, 10)
         self.publisher = self.create_publisher(Float32, '/led_brightness', 10)
         self.timer = self.create_timer(1.0 / rate, self.update)
         self.get_logger().info('Publishing /led_brightness (0-1) from /sleep_state and /drowsiness')
@@ -167,6 +184,11 @@ class LedNode(Node):
         if math.isfinite(msg.data):
             self.drowsiness = min(max(msg.data, 0.0), 1.0)
 
+    def on_breath(self, msg):
+        if math.isfinite(msg.data):
+            self.breath = min(max(msg.data, 0.0), 1.0)
+            self.last_breath_ns = self.get_clock().now().nanoseconds
+
     def update(self):
         now_ns = self.get_clock().now().nanoseconds
         dt = 0.0
@@ -178,7 +200,11 @@ class LedNode(Node):
             # 眠気ノードが止まっても、最後の状態の光り方を続ける（LEDは動作の安全に関わらない）。
             self.get_logger().warning('No /sleep_state recently; keeping the last LED pattern',
                                       throttle_duration_sec=5.0)
-        brightness = self.pattern.step(self.sleep_state, self.drowsiness, dt)
+        breath = None
+        if (self.last_breath_ns is not None
+                and 0 <= now_ns - self.last_breath_ns <= self.breath_timeout_ns):
+            breath = self.breath
+        brightness = self.pattern.step(self.sleep_state, self.drowsiness, dt, breath)
         self.publisher.publish(Float32(data=brightness))
 
 

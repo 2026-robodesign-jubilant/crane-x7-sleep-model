@@ -3,7 +3,7 @@
 
 awake: 起きている姿勢へ戻る。drowsy: 先端を真下に向けた姿勢で、肩と手首を連動させて
 うとうとする（だんだん速く沈み、素早く戻る）。
-asleep: うとうとの1回を終えたら、その中心（睡眠姿勢）で静止する。
+asleep: うとうとの1回を終えたら、その中心（睡眠姿勢）から呼吸する（吸うと肩が2°上がる。/breath を配信）。
 """
 
 import math
@@ -16,7 +16,7 @@ from moveit_msgs.srv import GetMotionPlan, GetStateValidity
 import rclpy
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool, Float32, String
 
 from builtin_interfaces.msg import Duration
 from trajectory_msgs.msg import JointTrajectoryPoint
@@ -75,8 +75,8 @@ def nod_offset(t, depth, period):
     return top * (1 - smoothstep(u)), -top * smoothstep_rate(u) / settle
 
 
-def nod_cycle(center, depth, period):
-    """睡眠姿勢から始まり睡眠姿勢で終わる、うとうと1回分の肩の軌道。他の関節は保持する。"""
+def shoulder_cycle(center, period, offset):
+    """睡眠姿勢から始まり睡眠姿勢で終わる肩の軌道。offset(t) は (角度, 角速度)。他の関節は保持する。"""
     points = []
     count = max(80, math.ceil(period * 20))
     for i in range(count + 1):
@@ -84,9 +84,8 @@ def nod_cycle(center, depth, period):
         positions = list(center)
         velocities = [0.0] * len(JOINTS)
         if i not in (0, count):
-            offset, rate = nod_offset(t, depth, period)
-            positions[1] += offset
-            velocities[1] = rate
+            angle, velocities[1] = offset(t)
+            positions[1] += angle
         ns = round((t + 0.1) * 1e9)
         points.append(JointTrajectoryPoint(
             positions=positions, velocities=velocities,
@@ -94,11 +93,52 @@ def nod_cycle(center, depth, period):
     return points
 
 
+def nod_cycle(center, depth, period):
+    """うとうと1回分の肩の軌道。"""
+    return shoulder_cycle(center, period, lambda t: nod_offset(t, depth, period))
+
+
+# 眠っている間の呼吸（2026-12-07にかいとさんが選択）：肩で、幅は±1°（合計2°）。
+# 吐ききった位置を睡眠姿勢（中心）にして、吸うと上がる。合計4秒は LED の breath_period と同じ。
+# 吸う1.5秒だと肩と手首を合わせた速さが約0.052 rad/s になり、手振り検出の「動いている」0.05を超えるため1.8秒。
+BREATH_RISE_DEG = 2.0
+BREATH_INHALE = 1.8
+BREATH_EXHALE = 2.2
+
+
+def breath_fill(t):
+    """吸い込んだ量（0＝吐ききった、1＝吸いきった）と、その時間変化 [1/s]。t は1回の呼吸の始めから。"""
+    if t <= 0 or t >= BREATH_INHALE + BREATH_EXHALE:
+        return 0.0, 0.0
+    if t < BREATH_INHALE:
+        u, duration, sign = t / BREATH_INHALE, BREATH_INHALE, 1.0
+    else:
+        u, duration, sign = (t - BREATH_INHALE) / BREATH_EXHALE, BREATH_EXHALE, -1.0
+    # 半分のcos：両端で速度0、真ん中で最も速い。吐くときは 1→0。
+    fill = (1 - math.cos(math.pi * u)) / 2
+    rate = math.pi / 2 * math.sin(math.pi * u) / duration
+    return (fill, rate) if sign > 0 else (1 - fill, -rate)
+
+
+def breath_cycle(center, bounds):
+    """呼吸1回分。睡眠姿勢から吸って上がり、吐いて睡眠姿勢へ戻る。手首で先端の向きを保つ。"""
+    rise = math.radians(BREATH_RISE_DEG)
+
+    def offset(t):
+        fill, rate = breath_fill(t)
+        return rise * fill, rise * rate
+    return follow_with_wrist(
+        shoulder_cycle(center, BREATH_INHALE + BREATH_EXHALE, offset), center, bounds)
+
+
 def sleep_cycle(center, amplitude, period, bounds):
     """amplitude は沈む深さ。戻るときはその NOD_OVERSHOOT 倍だけ中心より上へ行く。"""
     if not 0 < amplitude:
         raise ValueError('沈む深さは正の値にしてください')
-    points = nod_cycle(center, amplitude, period)
+    return follow_with_wrist(nod_cycle(center, amplitude, period), center, bounds)
+
+
+def follow_with_wrist(points, center, bounds):
     for point in points:
         # 肩の傾きの変化を手首で打ち消し、先端は真下を向いたまま。
         point.positions[5] = center[5] - (point.positions[1] - center[1])
@@ -125,14 +165,17 @@ class SleepExpression(DrowsinessExpression):
         self.sleep_center = None
         self.sleeping = False
         self.motion_kind = None
+        self.motion_start = None
         self.startup_attempted = False
+        # 呼吸の吸い込んだ量（0〜1）。LEDノードがこれに合わせて明暗する。
+        self.breath = self.create_publisher(Float32, '/breath', 10)
         # 状態の判定は眠気ノードが行う。このノードは /sleep_state を受け取って動くだけ。
         self.sleep_state = None
         self.state_stamp = None
         self.create_subscription(String, '/sleep_state', self.on_sleep_state, 10)
         self.planner = self.create_client(GetMotionPlan, '/plan_kinematic_path')
         self.validity = self.create_client(GetStateValidity, '/check_state_validity')
-        self.get_logger().info('睡眠表現: drowsyで先端を真下に向けて揺れ、asleepで静止、awakeで戻ります')
+        self.get_logger().info('睡眠表現: drowsyで先端を真下に向けてうとうと、asleepで呼吸、awakeで戻ります')
 
     def on_drowsiness(self, msg):
         # 眠気の値は鮮度の確認に使う。失敗後の再開は on_sleep_state の awake で判断する。
@@ -210,7 +253,15 @@ class SleepExpression(DrowsinessExpression):
                 self.plan_pose(self.awake_pose, 'waking')
             return
         if self.sleeping and self.sleep_state == 'asleep':
-            # 揺れの1往復は中心で終わるので、ここに来たときは睡眠姿勢で静止している。
+            # うとうとは中心で終わるので、ここに来たときは睡眠姿勢。そこから呼吸を1回ずつ送る。
+            # 呼吸はゆっくり小さいので /expression_active を出さない（手振り検出を止めない。2026-12-07）。
+            try:
+                points = self.make_breath_cycle()
+            except ValueError as error:
+                self.fail(error)
+                return
+            self.pending = True
+            self.check_cycle(points, 0, 'breath')
             return
         if not self.sleeping:
             self.awake_pose = list(self.positions)
@@ -235,6 +286,9 @@ class SleepExpression(DrowsinessExpression):
 
     def make_sleep_cycle(self):
         return sleep_cycle(self.sleep_center, self.amplitude, self.period, self.bounds)
+
+    def make_breath_cycle(self):
+        return breath_cycle(self.sleep_center, self.bounds)
 
     def fail(self, error):
         self.get_logger().error(str(error))
@@ -274,15 +328,17 @@ class SleepExpression(DrowsinessExpression):
                 self.fail(error)
         self.planner.call_async(request).add_done_callback(planned)
 
-    def check_cycle(self, points, index):
+    def check_cycle(self, points, index, kind='cycle'):
+        # うとうとは drowsy の間、呼吸は asleep の間だけ送る。
+        expected = 'asleep' if kind == 'breath' else 'drowsy'
         if (not self.inputs_fresh(self.now()) or not self.model_verified
-                or self.sleep_state != 'drowsy'):
+                or self.sleep_state != expected):
             self.pending = False
             self.next_start = self.now() + .3
             return
         if index == len(points):
             from trajectory_msgs.msg import JointTrajectory
-            self.send_trajectory(JointTrajectory(joint_names=JOINTS, points=points), 'cycle')
+            self.send_trajectory(JointTrajectory(joint_names=JOINTS, points=points), kind)
             return
         request = GetStateValidity.Request()
         request.group_name = 'arm'
@@ -292,19 +348,30 @@ class SleepExpression(DrowsinessExpression):
             try:
                 if not future.result().valid:
                     raise RuntimeError('睡眠動作の軌道に衝突があるため停止します')
-                self.check_cycle(points, index + 1)
+                self.check_cycle(points, index + 1, kind)
             except Exception as error:
                 self.fail(error)
         self.validity.call_async(request).add_done_callback(checked)
 
     def send_trajectory(self, trajectory, kind):
         self.motion_kind = kind
+        self.motion_start = self.now()
         self.pending = True
         goal = FollowJointTrajectory.Goal(trajectory=trajectory)
         self.arm.send_goal_async(
             goal, feedback_callback=self.on_feedback).add_done_callback(self.on_goal)
 
+    def on_feedback(self, message):
+        if self.motion_kind == 'breath':
+            # 軌道は送信から0.1秒後に始まる（shoulder_cycle の time_from_start）。
+            fill, _ = breath_fill(self.now() - self.motion_start - 0.1)
+            self.breath.publish(Float32(data=fill))
+            return  # 呼吸は表現として差し引かない（/expression_active も出していない）
+        super().on_feedback(message)
+
     def on_result(self, future):
+        if self.motion_kind == 'breath':
+            self.breath.publish(Float32(data=0.0))
         try:
             result = future.result()
             success = (result.status == GoalStatus.STATUS_SUCCEEDED

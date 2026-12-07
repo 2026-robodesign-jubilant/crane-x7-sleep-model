@@ -91,6 +91,29 @@ class LedPatternTest(unittest.TestCase):
         self.assertGreater(min(values), 0.5)
         self.assertAlmostEqual(values[-1], 1.0, delta=0.01)
 
+    def test_asleep_follows_the_body_breath(self):
+        pattern = LedPattern()
+        run(pattern, 'asleep', 0.95, 1.0)
+        for _ in range(int(2 * RATE)):  # 体の呼吸に切り替えた直後のなじみ（時定数0.3秒）を除く
+            pattern.step('asleep', 0.95, DT, 1.0)
+        self.assertAlmostEqual(pattern.step('asleep', 0.95, DT, 1.0), 0.4, delta=0.005)
+        for _ in range(int(RATE)):
+            pattern.step('asleep', 0.95, DT, 0.0)
+        self.assertAlmostEqual(pattern.step('asleep', 0.95, DT, 0.0), 0.05, delta=0.005)
+
+    def test_switching_to_body_breath_does_not_jump(self):
+        pattern = LedPattern()
+        values = run(pattern, 'asleep', 0.95, 2.0)   # 自分の周期で一番暗いところ
+        values += [pattern.step('asleep', 0.95, DT, 1.0) for _ in range(int(RATE))]
+        values += run(pattern, 'asleep', 0.95, 1.0)  # /breath が途切れて自分の周期へ戻る
+        steps = [abs(b - a) for a, b in zip(values, values[1:])]
+        self.assertLess(max(steps), 0.07)
+
+    def test_breath_is_ignored_unless_asleep(self):
+        pattern = LedPattern()
+        self.assertEqual(run(pattern, 'awake', 0.3, 0.5)[-1], 1.0)
+        self.assertEqual(pattern.step('awake', 0.3, DT, 0.0), 1.0)
+
     def test_rejects_bad_parameters(self):
         for params in ({'drowsy_threshold': 0.9}, {'breath_period': 0.0},
                        {'drowsy_dim': 1.5}, {'blink_duration': 5.0}, {'unknown': 1.0},
@@ -104,6 +127,7 @@ def fake_node(clock):
     node = SimpleNamespace(
         pattern=LedPattern(), sleep_state='awake', drowsiness=0.6,
         last_state_ns=None, previous_update_ns=None, state_timeout_ns=int(1e9),
+        breath=None, last_breath_ns=None, breath_timeout_ns=int(2e9),
         get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(nanoseconds=clock[0])),
         get_logger=lambda: SimpleNamespace(info=lambda *_, **__: None,
                                            warning=lambda *_, **__: None),
@@ -138,6 +162,20 @@ class LedNodeTest(unittest.TestCase):
         LedNode.update(node)
         self.assertAlmostEqual(node.pattern.time_in_state, 1.0)
         self.assertEqual(len(published), 3)
+
+    def test_uses_fresh_breath_and_falls_back_when_it_stops(self):
+        clock = [0]
+        node, published = fake_node(clock)
+        LedNode.on_sleep_state(node, SimpleNamespace(data='asleep'))
+        LedNode.on_breath(node, SimpleNamespace(data=1.0))
+        LedNode.update(node)
+        self.assertEqual(node.pattern.source, 'motion')
+        clock[0] += 2_500_000_000  # breath_timeout（2秒）を過ぎた
+        LedNode.on_sleep_state(node, SimpleNamespace(data='asleep'))
+        LedNode.update(node)
+        self.assertEqual(node.pattern.source, 'own')
+        LedNode.on_breath(node, SimpleNamespace(data=float('nan')))  # 無視
+        self.assertEqual(node.breath, 1.0)
         self.assertTrue(all(0.0 <= v <= 1.0 for v in published))
 
 

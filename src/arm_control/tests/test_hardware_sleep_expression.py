@@ -16,7 +16,8 @@ from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from drowsiness_expression import DrowsinessExpression, JOINTS
 from hardware_sleep_expression import (HardwareSleepExpression, floor_scene,
-                                       hardware_sleep_cycle, start_state_issues,
+                                       hardware_breath_cycle, hardware_sleep_cycle,
+                                       start_state_issues,
                                        validate_hardware_trajectory)
 from sleep_expression import sleep_cycle, sleep_pose
 
@@ -138,6 +139,19 @@ class HardwareTrajectoryTest(unittest.TestCase):
         for corrected, reference in zip(points[60:], nominal[60:]):
             self.assertEqual(list(corrected.positions), list(reference.positions))
             self.assertEqual(list(corrected.velocities), list(reference.velocities))
+
+    def test_breath_starts_from_measured_elbow_sag(self):
+        # 2026-11-30 の実測と同じ肘の垂れ（−5.16°）から呼吸を始める。
+        center = sleep_pose([0.] * 7)
+        current = list(center)
+        current[3] += math.radians(-5.16)
+        bounds = [(-2.7, 2.7, 4.8)] * 7
+        points = hardware_breath_cycle(current, center, bounds)
+        validate_hardware_trajectory(JointTrajectory(joint_names=JOINTS, points=points),
+                                     current, bounds)
+        self.assertAlmostEqual(points[0].positions[3], current[3])
+        self.assertEqual(list(points[-1].positions), center)
+        self.assertLess(max(abs(p.velocities[3]) for p in points), .05)
 
     def test_large_tracking_error_does_not_get_blended(self):
         current = [0.] * 7
