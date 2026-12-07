@@ -161,12 +161,15 @@ class HardwareTrajectoryTest(unittest.TestCase):
         self.assertEqual(list(points[-1].positions), center)
 
     def test_corrected_path_limits_and_speed_are_checked(self):
+        # 周期2秒では、沈む間に上がる手首と、まだ残る手首の補正が重なり、
+        # 補正前（a）も睡眠動作だけ（a）も上限内なのに、合計が約3.2°まで上がる。
+        a = math.radians(3)
         current = [0.] * 7
-        current[1] = 0.08
+        current[5] = a
         bounds = [(-1., 1., 1.)] * 7
-        bounds[1] = (-1., 0.08, 1.)
-        with self.assertRaisesRegex(ValueError, '可動域'):
-            hardware_sleep_cycle(current, [0.] * 7, math.radians(3), 6., bounds)
+        bounds[5] = (-1., a + 0.001, 1.)
+        with self.assertRaisesRegex(ValueError, '接続区間が可動域'):
+            hardware_sleep_cycle(current, [0.] * 7, a, 2., bounds)
         with self.assertRaisesRegex(ValueError, '速度'):
             hardware_sleep_cycle([0.] * 7, [0.] * 7, math.radians(10), 2.,
                                  [(-1., 1., 1.)] * 7)

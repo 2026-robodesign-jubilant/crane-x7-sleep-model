@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """/sleep_state に応じた睡眠表現。
 
-awake: 起きている姿勢へ戻る。drowsy: 先端を真下に向けた姿勢で、肩と手首を連動させて小さく揺らす。
-asleep: 揺れの1往復を終えたら、その中心（睡眠姿勢）で静止する。
+awake: 起きている姿勢へ戻る。drowsy: 先端を真下に向けた姿勢で、肩と手首を連動させて
+うとうとする（だんだん速く沈み、素早く戻る）。
+asleep: うとうとの1回を終えたら、その中心（睡眠姿勢）で静止する。
 """
 
 import math
@@ -17,7 +18,10 @@ from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, String
 
-from drowsiness_expression import DrowsinessExpression, JOINTS, make_cycle
+from builtin_interfaces.msg import Duration
+from trajectory_msgs.msg import JointTrajectoryPoint
+
+from drowsiness_expression import DrowsinessExpression, JOINTS
 
 SLEEP_STATES = ('awake', 'drowsy', 'asleep')
 
@@ -36,8 +40,65 @@ def waiting_pose(origin):
     return pose
 
 
+# うとうと1回の形（2026-12-07にかいとさんが選択）：だんだん速く沈む → 素早く中心を越えて戻る → ゆっくり中心へ。
+NOD_RISE_TIME = 0.8       # 素早く戻る時間 [s]
+NOD_OVERSHOOT = 0.5       # 戻るときに中心を越える量（沈む深さに対する割合）
+NOD_SINK_SHARE = 0.7      # 戻る時間を除いた残りのうち、沈むのに使う割合
+
+
+def smoothstep(u):
+    """0→1 を速度・加速度0で始まり、速度・加速度0で終わる5次式。"""
+    return u**3 * (10 - 15 * u + 6 * u**2)
+
+
+def smoothstep_rate(u):
+    return 30 * u**2 * (1 - u)**2
+
+
+def nod_offset(t, depth, period):
+    """肩の中心からの角度と角速度 [rad, rad/s]。負が下（肩の角度を小さくすると先端が下がる）。"""
+    if period <= 2 * NOD_RISE_TIME:
+        raise ValueError(f'周期は{2 * NOD_RISE_TIME:g}秒より長くしてください')
+    sink = NOD_SINK_SHARE * (period - NOD_RISE_TIME)
+    settle = period - sink - NOD_RISE_TIME
+    top = depth * NOD_OVERSHOOT
+    if t < sink:
+        # smoothstep(u²)：最初はほとんど動かず、後半で速く落ちて、底で止まる。
+        u = t / sink
+        return -depth * smoothstep(u * u), -depth * smoothstep_rate(u * u) * 2 * u / sink
+    t -= sink
+    if t < NOD_RISE_TIME:
+        u = t / NOD_RISE_TIME
+        return (-depth + (depth + top) * smoothstep(u),
+                (depth + top) * smoothstep_rate(u) / NOD_RISE_TIME)
+    u = min(1.0, (t - NOD_RISE_TIME) / settle)
+    return top * (1 - smoothstep(u)), -top * smoothstep_rate(u) / settle
+
+
+def nod_cycle(center, depth, period):
+    """睡眠姿勢から始まり睡眠姿勢で終わる、うとうと1回分の肩の軌道。他の関節は保持する。"""
+    points = []
+    count = max(80, math.ceil(period * 20))
+    for i in range(count + 1):
+        t = period * i / count
+        positions = list(center)
+        velocities = [0.0] * len(JOINTS)
+        if i not in (0, count):
+            offset, rate = nod_offset(t, depth, period)
+            positions[1] += offset
+            velocities[1] = rate
+        ns = round((t + 0.1) * 1e9)
+        points.append(JointTrajectoryPoint(
+            positions=positions, velocities=velocities,
+            time_from_start=Duration(sec=ns // 1_000_000_000, nanosec=ns % 1_000_000_000)))
+    return points
+
+
 def sleep_cycle(center, amplitude, period, bounds):
-    points = make_cycle(center, amplitude, period, *bounds[1][:2])
+    """amplitude は沈む深さ。戻るときはその NOD_OVERSHOOT 倍だけ中心より上へ行く。"""
+    if not 0 < amplitude:
+        raise ValueError('沈む深さは正の値にしてください')
+    points = nod_cycle(center, amplitude, period)
     for point in points:
         # 肩の傾きの変化を手首で打ち消し、先端は真下を向いたまま。
         point.positions[5] = center[5] - (point.positions[1] - center[1])

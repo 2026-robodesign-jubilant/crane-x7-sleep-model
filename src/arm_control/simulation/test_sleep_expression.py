@@ -40,9 +40,40 @@ class SleepPoseTest(unittest.TestCase):
         for point in points:
             self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), -math.pi)
             self.assertAlmostEqual(point.velocities[1], -point.velocities[5])
-        self.assertAlmostEqual(max(p.positions[1] for p in points), math.radians(13))
-        self.assertAlmostEqual(min(p.positions[1] for p in points), math.radians(7))
+        # 3°沈み、戻るときに中心を1.5°越える。今までの揺れ（7〜13°）の範囲に収まる。
+        self.assertAlmostEqual(max(p.positions[1] for p in points), math.radians(11.5), places=4)
+        self.assertAlmostEqual(min(p.positions[1] for p in points), math.radians(7), places=4)
+        self.assertEqual(list(points[0].positions), center)
         self.assertEqual(list(points[-1].positions), center)
+
+    def test_nod_sinks_slowly_then_rises_quickly(self):
+        center = sleep_pose([0.] * 7)
+        bounds = [(-math.pi, math.pi, 1.)] * 7
+        points = sleep_cycle(center, math.radians(3), 6., bounds)
+        times = [p.time_from_start.sec + p.time_from_start.nanosec * 1e-9 - .1 for p in points]
+        shoulder = [p.positions[1] - center[1] for p in points]
+        speeds = [p.velocities[1] for p in points]
+        bottom = shoulder.index(min(shoulder))
+        top = shoulder.index(max(shoulder))
+        # 先に下がり、底から頂点までは1秒未満、沈むのは3秒以上。
+        self.assertLess(shoulder[5], 0.)
+        self.assertGreater(times[bottom], 3.)
+        self.assertLess(times[top] - times[bottom], 1.)
+        self.assertGreater(max(speeds), 4 * -min(speeds))
+        # だんだん速く沈む：沈む区間の前半の速さは後半より小さい。
+        half = bottom // 2
+        self.assertLess(max(-v for v in speeds[:half]), max(-v for v in speeds[half:bottom]))
+        # 指令速度は位置の差と食い違わない。
+        for a, b in zip(points, points[1:]):
+            dt = (b.time_from_start.nanosec - a.time_from_start.nanosec) * 1e-9 \
+                + (b.time_from_start.sec - a.time_from_start.sec)
+            mean = (b.positions[1] - a.positions[1]) / dt
+            self.assertAlmostEqual(mean, (a.velocities[1] + b.velocities[1]) / 2, delta=.01)
+
+    def test_too_short_period_is_rejected(self):
+        with self.assertRaises(ValueError):
+            sleep_cycle(sleep_pose([0.] * 7), math.radians(3), 1.5,
+                        [(-math.pi, math.pi, 1.)] * 7)
 
     def test_wrist_limits_are_checked(self):
         bounds = [(-math.pi, math.pi, 1.)] * 7
