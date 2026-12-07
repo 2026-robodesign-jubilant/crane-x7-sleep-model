@@ -22,7 +22,9 @@
   眠気ノード・睡眠表現と同時（awake→drowsy→asleep→`/wake` で awake→drowsy→asleep）。drowsy→asleep は2回とも約32.7秒。
   続けて `led_demo.launch.py` を起動：約9.2秒で drowsy、その9.8秒後に asleep、Ctrl+C で3つとも正常終了。
   画面ノードの起動時に Qt の警告 `QSocketNotifier: Can only be used with threads started with QThread` が1行出る
-  （offscreen では出ない。動作への影響は見ていない）。画面の見た目の感想はまだ聞いていない。
+  （offscreen では出ない。動作への影響は見ていない）。
+  かいとさん：画面のLEDは「見えたけど実機でうごかしてみないことにはまだなんとも言えない」。光り方の数値は変えず、
+  実際のLEDで見てから調整する。そのためにLEDの機材と制御経路を決める必要がある（未定）。
 
 ## 2026-11-30（夜）：カメラが動いても手振りと誤認識しない
 
