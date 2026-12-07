@@ -45,6 +45,7 @@ def generate_launch_description():
         DeclareLaunchArgument('port', default_value='/dev/ttyUSB0'),
         DeclareLaunchArgument('baudrate', default_value='3000000'),
         DeclareLaunchArgument('plot', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('led_view', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('camera_model_confirmed', default_value='false', choices=['true', 'false']),
         OpaqueFunction(function=check_serial_access),
         # Spawner file locks otherwise collide with other ROS domains/simulations.
@@ -71,4 +72,6 @@ def generate_launch_description():
         ], output='both'),
         ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/activity_plot.py')],
                        condition=IfCondition(LaunchConfiguration('plot')), output='both'),
+        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/led_viewer.py')],
+                       condition=IfCondition(LaunchConfiguration('led_view')), output='both'),
     ])

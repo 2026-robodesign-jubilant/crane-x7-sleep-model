@@ -40,6 +40,7 @@ def generate_launch_description():
     monitor = Path(__file__).resolve().parents[1] / 'activity_monitor.py'
     return LaunchDescription([
         DeclareLaunchArgument('plot', default_value='true'),
+        DeclareLaunchArgument('led_view', default_value='true'),
         DeclareLaunchArgument('nod', default_value='true'),
         DeclareLaunchArgument('nod_amplitude_deg', default_value='3.0'),
         DeclareLaunchArgument('nod_period', default_value='6.0'),
@@ -67,6 +68,9 @@ def generate_launch_description():
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(Path(__file__).resolve().parent / 'activity_plot.py'),
         ], condition=IfCondition(LaunchConfiguration('plot')), output='screen'),
+        ExecuteProcess(cmd=[
+            '/usr/bin/python3', str(Path(__file__).resolve().parent / 'led_viewer.py'),
+        ], condition=IfCondition(LaunchConfiguration('led_view')), output='screen'),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(monitor.with_name('sleep_expression.py')),
             '--ros-args', '-p', 'use_sim_time:=true',
