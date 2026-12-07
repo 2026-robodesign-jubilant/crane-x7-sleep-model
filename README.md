@@ -20,7 +20,7 @@
 
 手振り（`/wake`）を受け取るたびに眠気が下がり、深く眠っているときは約 2 秒振り続けると起きます。
 手振りはウェブカメラと MediaPipe で検出します（`src/arm_control/wave_webcam.launch.py`）。
-LED は STM32 の PWM で光らせる予定で、PC からシリアルで明るさを送ります（`src/arm_control/firmware/stm32_led/`、実物での確認はまだ）。
+LED はマイコン（STM32、別の担当）の PWM で光らせる予定で、PC からシリアルで明るさを送ります（形式は `src/arm_control/LED_SERIAL.md`、実物での確認はまだ）。
 
 ## 構成
 

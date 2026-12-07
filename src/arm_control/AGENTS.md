@@ -33,7 +33,8 @@
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
   手動launchと実機launchで起動する。
   代わりに `simulation/led_viewer.py`（画面の丸いLED）で見る。Gazebo なしなら `simulation/led_demo.launch.py`。
-  STM32 へは `led_serial_node.py` がシリアルで送る（launch の `led_port:=`）。マイコン側は `firmware/stm32_led/`（ボード未定、Keil。STM32 での確認はまだ）。
+  STM32 へは `led_serial_node.py` がシリアルで送る（launch の `led_port:=`）。マイコン側は別の担当なので、このリポジトリでは作らない。
+  形式は `LED_SERIAL.md`（マイコン担当とは未合意の案）。
 - ユーザーから「動作指示は送らないで」と指定されている。
   エージェントは読み取り・ローカル修正/テストを行い、実機の起動/再起動や動作指令は送らない。
 
@@ -51,8 +52,6 @@ python3 src/arm_control/simulation/test_sleep_expression.py
 python3 src/arm_control/tests/test_led_node.py
 python3 src/arm_control/tests/test_led_serial_node.py
 ```
-
-マイコン側のロジックは `src/arm_control/firmware/stm32_led/README.md` の gcc のコマンドで確かめる。
 
 `src/arm_control/tests/` の他のテストも同じように1ファイルずつ実行できる。
 

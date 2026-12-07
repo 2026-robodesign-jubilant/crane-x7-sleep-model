@@ -51,8 +51,8 @@ Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの�
 `led_node.py` は `/sleep_state` と `/drowsiness` から LED の明るさ（0〜1）を作り、`/led_brightness` に配信します。
 起きている間は常に点灯、うとうと中は眠いほど暗く（0.8→0.3）ときどきまばたき（3〜6秒おき）、
 眠っている間は約4秒周期で0.05〜0.4をゆっくり往復します。グラフに `LED` として表示されます。
-実際の LED は STM32 で光らせます。`led_serial_node.py` が明るさをシリアルで送り（launch に `led_port:=/dev/ttyACM0`）、
-マイコン側は [firmware/stm32_led/README.md](firmware/stm32_led/README.md) の手順で作ります（ボード未定、STM32 での確認はまだ）。
+実際の LED はマイコン（STM32）が光らせます。マイコン側は別の担当で、こちらは `led_serial_node.py` が明るさをシリアルで送るまで
+（launch に `led_port:=/dev/ttyACM0`）。形式は [LED_SERIAL.md](LED_SERIAL.md)（マイコン担当とは未合意の案、実物での確認はまだ）。
 LED がなくても、`simulation/led_viewer.py` の画面で丸いLEDがその明るさで光ります（下の帯は直近10秒の明るさ）。
 手動launchで一緒に起動し、`led_view:=false` で止められます。Gazebo なしで光り方だけを見るときは次を使います
 （眠気ノード・LEDノード・画面だけ。既定の `k_up:=0.1` で約9秒でうとうと、約19秒で眠る）。
