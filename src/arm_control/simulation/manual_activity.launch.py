@@ -61,6 +61,10 @@ def generate_launch_description():
             '--ros-args', '-p', 'use_sim_time:=true',
         ], output='screen'),
         ExecuteProcess(cmd=[
+            '/usr/bin/python3', str(monitor.with_name('led_node.py')),
+            '--ros-args', '-p', 'use_sim_time:=true',
+        ], output='screen'),
+        ExecuteProcess(cmd=[
             '/usr/bin/python3', str(Path(__file__).resolve().parent / 'activity_plot.py'),
         ], condition=IfCondition(LaunchConfiguration('plot')), output='screen'),
         ExecuteProcess(cmd=[

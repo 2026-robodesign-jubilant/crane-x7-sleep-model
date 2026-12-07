@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Show activity and drowsiness with automatic topic discovery retries."""
+"""Show activity, drowsiness and LED brightness with automatic topic discovery retries."""
 
 import json
 import os
@@ -28,7 +28,8 @@ def main():
     node = Node('activity_live_plot')
     executor = SingleThreadedExecutor()
     executor.add_node(node)
-    topics = ('/activity', '/drowsiness')
+    topics = ('/activity', '/drowsiness', '/led_brightness')
+    names = {'/activity': 'Activity', '/drowsiness': 'Drowsiness', '/led_brightness': 'LED'}
     states = {topic: {'received': 0, 'value': None, 'last_receive': None} for topic in topics}
 
     def receive(msg, topic):
@@ -47,7 +48,7 @@ def main():
     widget.autoscroll_checkbox.setChecked(True)
     plot.autoscroll(True)
     window = QMainWindow()
-    window.setWindowTitle('CRANE-X7 activity & drowsiness')
+    window.setWindowTitle('CRANE-X7 activity, drowsiness & LED')
     window.setCentralWidget(widget)
     window.resize(900, 500)
     status_path = Path(os.environ.get('ROS_HOME', '/tmp/crane_x7_manual_ros')) / 'activity_plot_status.json'
@@ -67,7 +68,7 @@ def main():
             state = states[topic]
             value = state['value']
             age = None if state['last_receive'] is None else time.monotonic() - state['last_receive']
-            name = 'Activity' if topic == '/activity' else 'Drowsiness'
+            name = names[topic]
             if value is None:
                 labels.append(f'{name}: waiting for data')
             elif age > 1:

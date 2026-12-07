@@ -61,7 +61,7 @@ def generate_launch_description():
         *[ExecuteProcess(cmd=[
             '/usr/bin/python3', str(scripts / script),
             '--ros-args', '-p', 'use_sim_time:=false',
-        ], output='both') for script in ('activity_monitor.py', 'drowsiness_node.py')],
+        ], output='both') for script in ('activity_monitor.py', 'drowsiness_node.py', 'led_node.py')],
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(scripts / 'hardware_sleep_expression.py'),
             '--ros-args', '-p', 'use_sim_time:=false',
