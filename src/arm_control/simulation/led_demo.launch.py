@@ -12,8 +12,9 @@ from pathlib import Path
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess, LogInfo,
                             SetEnvironmentVariable)
+from launch.conditions import IfCondition
 from launch.events import Shutdown
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 _session_lock = None
 
@@ -36,6 +37,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('k_up', default_value='0.1',
                               description='眠くなる速さ。通常は0.03（約30秒でうとうと）。'),
+        DeclareLaunchArgument('led_port', default_value='',
+                              description='STM32 のシリアル（例 /dev/ttyACM0）。空なら送らない。'),
         SetEnvironmentVariable('ROS_DOMAIN_ID', '87'),
         SetEnvironmentVariable('ROS_HOME', '/tmp/crane_x7_manual_ros'),
         SetEnvironmentVariable('ROS_LOG_DIR', '/tmp/crane_x7_manual_ros/log'),
@@ -48,4 +51,9 @@ def generate_launch_description():
         ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'led_node.py')], output='screen'),
         ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/led_viewer.py')],
                        output='screen'),
+        ExecuteProcess(cmd=[
+            '/usr/bin/python3', str(scripts / 'led_serial_node.py'),
+            '--ros-args', '-p', ['port:=', LaunchConfiguration('led_port')],
+        ], condition=IfCondition(PythonExpression(
+            ["'", LaunchConfiguration('led_port'), "' != ''"])), output='screen'),
     ])

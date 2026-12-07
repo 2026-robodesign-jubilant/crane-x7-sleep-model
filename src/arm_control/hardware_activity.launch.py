@@ -11,7 +11,7 @@ from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunch
                             LogInfo, OpaqueFunction, SetEnvironmentVariable)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 
 def check_serial_access(context):
@@ -46,6 +46,8 @@ def generate_launch_description():
         DeclareLaunchArgument('baudrate', default_value='3000000'),
         DeclareLaunchArgument('plot', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('led_view', default_value='true', choices=['true', 'false']),
+        DeclareLaunchArgument('led_port', default_value='',
+                              description='STM32 のシリアル（例 /dev/ttyACM0）。空なら送らない。'),
         DeclareLaunchArgument('camera_model_confirmed', default_value='false', choices=['true', 'false']),
         OpaqueFunction(function=check_serial_access),
         # Spawner file locks otherwise collide with other ROS domains/simulations.
@@ -74,4 +76,10 @@ def generate_launch_description():
                        condition=IfCondition(LaunchConfiguration('plot')), output='both'),
         ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/led_viewer.py')],
                        condition=IfCondition(LaunchConfiguration('led_view')), output='both'),
+        # LED はアームを動かさない。U2D2（アームのポート）は led_serial_node が開かない。
+        ExecuteProcess(cmd=[
+            '/usr/bin/python3', str(scripts / 'led_serial_node.py'),
+            '--ros-args', '-p', 'use_sim_time:=false', '-p', ['port:=', LaunchConfiguration('led_port')],
+        ], condition=IfCondition(PythonExpression(
+            ["'", LaunchConfiguration('led_port'), "' != ''"])), output='both'),
     ])

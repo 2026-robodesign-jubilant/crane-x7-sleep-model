@@ -14,7 +14,7 @@ from launch.actions import (
 from launch.conditions import IfCondition
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 
 _session_lock = None
@@ -41,6 +41,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('plot', default_value='true'),
         DeclareLaunchArgument('led_view', default_value='true'),
+        DeclareLaunchArgument('led_port', default_value='',
+                              description='STM32 のシリアル（例 /dev/ttyACM0）。空なら送らない。'),
         DeclareLaunchArgument('nod', default_value='true'),
         DeclareLaunchArgument('nod_amplitude_deg', default_value='3.0'),
         DeclareLaunchArgument('nod_period', default_value='6.0'),
@@ -71,6 +73,11 @@ def generate_launch_description():
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(Path(__file__).resolve().parent / 'led_viewer.py'),
         ], condition=IfCondition(LaunchConfiguration('led_view')), output='screen'),
+        ExecuteProcess(cmd=[
+            '/usr/bin/python3', str(monitor.with_name('led_serial_node.py')),
+            '--ros-args', '-p', ['port:=', LaunchConfiguration('led_port')],
+        ], condition=IfCondition(PythonExpression(
+            ["'", LaunchConfiguration('led_port'), "' != ''"])), output='screen'),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(monitor.with_name('sleep_expression.py')),
             '--ros-args', '-p', 'use_sim_time:=true',
