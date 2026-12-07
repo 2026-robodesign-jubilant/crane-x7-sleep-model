@@ -117,6 +117,9 @@ ELEGNT論文のキーフレーム再生ベースの表現に対し、**連続的
   awake 1.0 → drowsy 1.0から0.30へ → asleep 0.05〜0.40 → `/wake` 6回で awake、約1秒で1.0に戻るのを記録。
   1コマの変化は最大0.059。この短い drowsy（約3秒）ではまばたきまで届かなかった（まばたきはテストで確認）。
   Gazebo・グラフでの見え方と、実際のLEDは未確認。
+- 見た目の確認用（2026-12-07、かいとさんが選択肢から「ROSの画面ノード」を選んだ。ブラウザで光り方を書き直す案は、`led_node.py` とずれるおそれがあるので採らない）：
+  `simulation/led_viewer.py` が `/led_brightness`・`/sleep_state`・`/drowsiness` を受け取り、丸いLEDを暖色でその明るさに光らせる。下に直近10秒の明るさの帯。
+  手動launch・実機launchで起動（`led_view:=false` で止める）。`simulation/led_demo.launch.py` は眠気ノード（既定 `k_up:=0.1`）・LEDノード・画面だけを domain 87 で起動し、手動launchと同じロックで同時起動を防ぐ。
 
 ### TODO（2026-11-09時点）
 

@@ -32,6 +32,7 @@
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
   機材と制御経路は未定で、実際に光らせる部分はない。手動launchと実機launchで起動する。
+  代わりに `simulation/led_viewer.py`（画面の丸いLED）で見る。Gazebo なしなら `simulation/led_demo.launch.py`。
 - ユーザーから「動作指示は送らないで」と指定されている。
   エージェントは読み取り・ローカル修正/テストを行い、実機の起動/再起動や動作指令は送らない。
 

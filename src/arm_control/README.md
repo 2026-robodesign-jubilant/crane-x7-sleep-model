@@ -31,7 +31,7 @@ source install/setup.bash
 ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
 ```
 
-Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、睡眠表現が起動します。
+Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの画面、睡眠表現が起動します。
 起動後、関節情報とMoveItの準備ができたら、睡眠姿勢に近い待機姿勢
 （肩20°・肘−120°・手首−80°、先端は下向き）へ一度移動して待機します。
 静止状態から約30秒で眠気が0.6に達して `drowsy` になり、MoveItで頭を下げます。
@@ -52,6 +52,16 @@ Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、睡眠�
 起きている間は常に点灯、うとうと中は眠いほど暗く（0.8→0.3）ときどきまばたき（3〜6秒おき）、
 眠っている間は約4秒周期で0.05〜0.4をゆっくり往復します。グラフに `LED` として表示されます。
 実際に光らせる機材と経路は未定で、決まったら `/led_brightness` を受け取るノードを足します。
+それまでの代わりに、`simulation/led_viewer.py` の画面で丸いLEDがその明るさで光ります（下の帯は直近10秒の明るさ）。
+手動launchで一緒に起動し、`led_view:=false` で止められます。Gazebo なしで光り方だけを見るときは次を使います
+（眠気ノード・LEDノード・画面だけ。既定の `k_up:=0.1` で約9秒でうとうと、約19秒で眠る）。
+
+```bash
+ros2 launch ./src/arm_control/simulation/led_demo.launch.py
+```
+
+起こすときは別端末で `export ROS_DOMAIN_ID=87` のあと `ros2 topic pub -r 2 /wake std_msgs/msg/Empty "{}"` を送ります。
+手動launchとは同時に起動できません（同じ domain で眠気ノードが2つになるため）。
 書類追従は未実装です。
 `drowsiness_expression.py` は以前の肩のみを動かす表現で、通常起動では `sleep_expression.py` を使います。
 

@@ -19,7 +19,8 @@ source install/setup.bash
 ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
 ```
 
-Gazebo・RViz・活動度ノード・眠気ノード・LEDノード・3本のグラフ（活動度・眠気・LEDの明るさ）を一括起動します。
+Gazebo・RViz・活動度ノード・眠気ノード・LEDノード・3本のグラフ（活動度・眠気・LEDの明るさ）・LEDの画面（`led_viewer.py`）を一括起動します。
+LEDの画面は `led_view:=false` で止められます。Gazebo なしでLEDだけを見るときは `led_demo.launch.py`。
 グラフのウィンドウ名は `CRANE-X7 activity, drowsiness & LED` です。
 凡例の `/activity/data` が活動度、`/drowsiness/data` が眠気度です。
 データが準備できるまで自動的に接続を再試行し、画面下部に現在値と受信数を表示します。
