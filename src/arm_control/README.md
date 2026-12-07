@@ -42,11 +42,7 @@ Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの�
 `nod:=false` で表現を無効化できます。終了は起動端末で Ctrl+C を押します。
 実機用ドライバは起動しません。現在の表現ノードはGazebo専用です。
 
-```text
-/joint_states → activity_monitor.py → /activity → drowsiness_node.py → /drowsiness, /sleep_state
-                       ↑                              /wake ──┘                       ↓
-  /expression_active, /expression_joint_velocity ← sleep_expression.py → MoveIt / 関節軌道
-```
+ノードとトピックのつながりは下の「[ノードとトピックの構成](#ノードとトピックの構成統合用)」にまとめています。
 
 眠気は活動度が高いと増加が遅くなり、`/wake`（手振り1回分）の刺激で下がります。
 `led_node.py` は `/sleep_state` と `/drowsiness` から LED の明るさ（0〜1）を作り、`/led_brightness` に配信します。
@@ -70,6 +66,88 @@ ros2 launch ./src/arm_control/simulation/led_demo.launch.py
 別端末で確認する場合は ROS 環境を読み込み、`export ROS_DOMAIN_ID=87` を設定してください。
 詳細なパラメータ・GUIなしの起動・シミュレーション実測方法は
 [simulation/README.md](simulation/README.md) にあります。
+
+## ノードとトピックの構成（統合用）
+
+ほかの担当の部分とつなぐための一覧です（2026-12-07 時点のコード）。
+表のノードは、ファイル名から `.py` を省いて書いています。
+トピック名はほとんどが絶対名（`/` から始まる名前）です。カメラ画像の出口（`webcam_publisher` の `image_raw`）と
+受け口（`wave_wake_node` の `image`）だけは相対名で、launch で `/webcam/image_raw` につないでいます。
+
+```text
+ webcam_publisher.py              ros2_control（joint_state_broadcaster）
+   | /webcam/image_raw              | /joint_states
+   v                                v
+ wave_wake_node.py                activity_monitor.py
+   | /wake                          | /activity
+   +---------------+----------------+
+                   v
+           drowsiness_node.py
+                   | /drowsiness, /sleep_state
+          +--------+-----------------+
+          v                          v
+ sleep_expression.py --/breath--> led_node.py
+   | 関節軌道（アクション）          | /led_brightness
+   v                                 v
+ ros2_control・MoveIt             led_serial_node.py --USBシリアル--> STM32（LED）
+```
+
+図では省いた線が3本あります。主に、アーム自身の動きを「人に動かされた」「手を振られた」と誤って数えないためです。
+
+- `/joint_states` は `activity_monitor.py` のほか、`wave_wake_node.py`（アームが動いている間は手振りを数えない）と
+  `sleep_expression.py`（今の姿勢から軌道を作る）も受け取ります。
+- `sleep_expression.py` は、表現でアームを動かしている間 `/expression_active` に True を出します
+  （呼吸は小さくゆっくりなので出しません）。受け取るのは `activity_monitor.py` と `wave_wake_node.py` です。
+- `sleep_expression.py` は動かしている関節の指令角速度を `/expression_joint_velocity` に出します。
+  `activity_monitor.py` は、その分を実測の速さから引きます。
+
+### トピック
+
+| トピック | 型 | 出すノード | 受け取るノード | 中身 |
+|---|---|---|---|---|
+| `/joint_states` | `sensor_msgs/JointState` | ros2_control（観測用の `readonly_joint_states` は `/hardware_observation/joint_states` に出す） | `activity_monitor`、`wave_wake_node`、`sleep_expression` | 関節の角度・速さ。受け取る側は sensor_data QoS（best effort） |
+| `/webcam/image_raw` | `sensor_msgs/Image` | `webcam_publisher` | `wave_wake_node`（launch で `image` を付け替え） | カメラ画像（bgr8、既定 320×240・30 コマ/秒）。sensor_data QoS |
+| `/wake` | `std_msgs/Empty` | `wave_wake_node` | `drowsiness_node` | 手振り1回分の刺激（値はなし）。手を振っている間 0.5 秒ごとに出し、届いた回数で眠気を下げる |
+| `/activity` | `std_msgs/Float32` | `activity_monitor` | `drowsiness_node` | 活動度 0〜1。`/joint_states` が届くたびに出す |
+| `/drowsiness` | `std_msgs/Float32` | `drowsiness_node` | `sleep_expression`、`led_node` | 眠気 0〜1。20 Hz |
+| `/sleep_state` | `std_msgs/String` | `drowsiness_node` | `sleep_expression`、`led_node` | `awake`・`drowsy`・`asleep` のどれか。変わったときだけでなく 20 Hz で出し続ける |
+| `/expression_active` | `std_msgs/Bool` | `sleep_expression` | `activity_monitor`、`wave_wake_node` | 表現でアームを動かしている間 True（呼吸は除く） |
+| `/expression_joint_velocity` | `sensor_msgs/JointState` | `sleep_expression` | `activity_monitor` | 表現の指令角速度（`name` と `velocity` だけを使う） |
+| `/breath` | `std_msgs/Float32` | `sleep_expression` | `led_node` | 眠っている間の呼吸で吸い込んだ量 0〜1。呼吸1回が終わると 0 |
+| `/led_brightness` | `std_msgs/Float32` | `led_node` | `led_serial_node`、`led_viewer`（`simulation/`） | LED の明るさ 0〜1。50 Hz。シリアルの形式は [LED_SERIAL.md](LED_SERIAL.md) |
+| `/wave/waving` | `std_msgs/Bool` | `wave_wake_node` | （確認用） | 手振り中かどうか |
+| `/wave/debug_image` | `sensor_msgs/Image` | `wave_wake_node` | `rqt_image_view` | 手首の位置と判定を描いた確認用の画像 |
+
+### アクション・サービス
+
+| 名前 | 型 | 使うノード | 相手 | 用途 |
+|---|---|---|---|---|
+| `/crane_x7_arm_controller/follow_joint_trajectory` | `control_msgs/action/FollowJointTrajectory` | `sleep_expression` | ros2_control | 関節軌道を送ってアームを動かす |
+| `/plan_kinematic_path` | `moveit_msgs/srv/GetMotionPlan` | `sleep_expression` | MoveIt（move_group） | 待機姿勢・睡眠姿勢への経路を作る |
+| `/check_state_validity` | `moveit_msgs/srv/GetStateValidity` | `sleep_expression` | MoveIt（move_group） | 姿勢がぶつからないか確かめる |
+| `/apply_planning_scene` | `moveit_msgs/srv/ApplyPlanningScene` | `hardware_sleep_expression`（実機用だけ） | MoveIt（move_group） | 衝突判定の対象に床を加える |
+| `/sleep_expression/enable` | `std_srvs/srv/SetBool` | 人が呼ぶ（実機用だけ） | `hardware_sleep_expression` | 実機の表現を開始・停止する（[HARDWARE_MOTION.md](HARDWARE_MOTION.md)） |
+
+実機用の `hardware_sleep_expression` も、動いているときのノード名は `sleep_expression` です（サービス名の `/sleep_expression/` はこのため）。
+表のほかに、`sleep_expression` は関節の可動範囲を読み取るため、トピック `/robot_description`
+（`std_msgs/String`、transient local）も受け取ります。
+
+### つなぐときの約束
+
+- **別の方法で起こしたい**（声をかける・触れるなど）ときは、`/wake` に `std_msgs/Empty` を出すだけで、
+  `drowsiness_node` を変える必要はありません。1回出すと手振り1回分になります。
+  刺激が続く間は 0.5 秒ごとに出すと、手振りと同じ効き方になります。
+- **状態に合わせて何かしたい**（音・画面など）ときは、`/sleep_state` を受け取ります。
+  状態を決めるのは `drowsiness_node` だけです。ほかのノードで眠気のしきい値を持たないでください。
+- **アームを別の目的で動かすノードを足す**ときは注意が必要です。その動きを `activity_monitor` が「人に動かされた」と
+  数えてしまい、動いている間は手振りの判定も止まります。また、同じコントローラへ2つのノードが軌道を送ると
+  取り合いになります。事前に相談してください。
+- `drowsiness_node` は同じ `ROS_DOMAIN_ID` 内で1つだけ起動します。シミュレーションの launch は `ROS_DOMAIN_ID` を 87 に固定しています。
+- 今は、手振り用（`wave_webcam.launch.py`）と実機用・シミュレーション用の launch が別々です。`wave_webcam.launch.py` も
+  `drowsiness_node` を起動するため、同じ `ROS_DOMAIN_ID` で同時に動かすと `drowsiness_node` が2つになってしまいます。
+  これらをまとめる launch は未作成です。
+- 実機の観測だけの launch（`hardware_observation.launch.py`）は、トピックを `/hardware_observation/...` の下へ分けます。
+  本番で動いているトピックとは混ざりません。
 
 ## 実機の角度・活動度・眠気を観測する
 

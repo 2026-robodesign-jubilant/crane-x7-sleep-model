@@ -12,6 +12,9 @@
                                                          sleep_expression → MoveIt / 関節軌道
 ```
 
+ほかの部分とつなぐときのトピック・型・サービスの一覧は
+[src/arm_control/README.md の「ノードとトピックの構成」](src/arm_control/README.md#ノードとトピックの構成統合用) にあります。
+
 | 状態 | 条件 | 動き | LED の明るさ（`/led_brightness`） |
 |---|---|---|---|
 | 起きている（awake） | 起動時、または眠気 0.4 未満 | 待機姿勢 | 常に点灯 |
