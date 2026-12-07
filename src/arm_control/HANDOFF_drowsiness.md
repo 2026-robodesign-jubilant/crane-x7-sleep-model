@@ -18,6 +18,11 @@
   眠気ノード（`k_up:=0.1`）・LEDノード・画面を動かして接続（`/led_brightness` の購読）とエラーなしを確認。
   `led_demo.launch.py` 自体は、その時かいとさんの手動launchが domain 87 で動いていたため、同時起動を防ぐ分岐（起動を断る）だけ確認した。
   実際の画面での見え方はかいとさん未確認。
+- 同日、かいとさんが Gazebo の手動launch（画面を足す前に起動したもの）で通した。ログ上、LEDノードの切り替えが
+  眠気ノード・睡眠表現と同時（awake→drowsy→asleep→`/wake` で awake→drowsy→asleep）。drowsy→asleep は2回とも約32.7秒。
+  続けて `led_demo.launch.py` を起動：約9.2秒で drowsy、その9.8秒後に asleep、Ctrl+C で3つとも正常終了。
+  画面ノードの起動時に Qt の警告 `QSocketNotifier: Can only be used with threads started with QThread` が1行出る
+  （offscreen では出ない。動作への影響は見ていない）。画面の見た目の感想はまだ聞いていない。
 
 ## 2026-11-30（夜）：カメラが動いても手振りと誤認識しない
 
