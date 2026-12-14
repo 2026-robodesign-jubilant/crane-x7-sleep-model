@@ -47,18 +47,47 @@ def ping(port, servo_id):
     return reply[9] | reply[10] << 8, reply[8]      # 機種番号、エラー
 
 
+def broadcast(port):
+    """全員あての ping を送り、0.5 秒のあいだに届いたものを全部読む（ID が変わっていても拾える）。"""
+    port.reset_input_buffer()
+    port.write(ping_packet(0xFE))
+    port.flush()
+    deadline = time.monotonic() + 0.5
+    raw = b''
+    while time.monotonic() < deadline:
+        raw += port.read(256)
+    ids = []
+    start = raw.find(b'\xff\xff\xfd\x00')
+    while start >= 0 and len(raw) - start >= 14:
+        reply = raw[start:start + 14]
+        if reply[7] == 0x55 and crc16(reply[:12]) == reply[12] | reply[13] << 8:
+            ids.append(reply[4])
+        start = raw.find(b'\xff\xff\xfd\x00', start + 1)
+    return ids, raw
+
+
 def main():
     name = sys.argv[1] if len(sys.argv) > 1 else '/dev/ttyUSB0'
-    for baud in (3000000, 1000000, 57600):
+    silent = True
+    for baud in (3000000, 1000000, 57600, 4000000, 2000000, 115200):
         with serial.Serial(name, baud, timeout=0.02, exclusive=True) as port:
             time.sleep(0.05)
             found = {i: ping(port, i) for i in range(2, 10)}
-        answered = {i: r for i, r in found.items() if r}
-        print(f'{baud} bps: 返事 {len(answered)}/8 台',
-              ' '.join(f'ID{i}=機種{r[0]}' + (f'(エラー0x{r[1]:02x})' if r[1] else '')
-                       for i, r in answered.items()) or '（なし）')
+            answered = {i: r for i, r in found.items() if r}
+            ids, raw = ([], b'') if answered else broadcast(port)
+        line = ' '.join(f'ID{i}=機種{r[0]}' + (f'(エラー0x{r[1]:02x})' if r[1] else '')
+                        for i, r in answered.items()) or '（なし）'
+        print(f'{baud} bps: 返事 {len(answered)}/8 台 {line}')
         if answered:
-            break
+            return
+        if ids:
+            print(f'    全員あての ping には返事あり: ID {sorted(set(ids))}（ID が 2〜9 と違う）')
+            return
+        if raw:
+            silent = False
+            print(f'    読めない信号を {len(raw)} バイト受信: {raw[:16].hex(" ")}')
+    print('どの速さでも、線の上に何も返ってきません（電源か、土台からモーターへの線）。' if silent else
+          '信号は来ていますが読めません（線の接触不良か、速さの設定違い）。')
 
 
 if __name__ == '__main__':
