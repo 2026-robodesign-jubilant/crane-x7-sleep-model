@@ -157,6 +157,7 @@ ros2 launch ./src/arm_control/simulation/led_demo.launch.py
 **その後 RealSense を外し、先端にウェブカメラとライトを付けました。** 2026-12-14 に、その形を大きめの箱として
 実機launchの衝突モデルに入れ、待機姿勢の角度も変えています。この構成での実機動作はまだ行っていません。
 RVizで箱と実物を照合してから開始してください。
+同日、カメラは RealSense に戻りました（先端は RealSense＋ライト）。箱はウェブカメラのときの見積もりのままです。
 起動後はユーザーが開始サービスを操作するまで待機します。
 
 実機の関節情報から活動度・眠気だけを見る場合は
@@ -186,7 +187,8 @@ ros2 launch ./src/arm_control/hardware_readonly.launch.py port:=/dev/ttyUSB0
 （`compensate_camera:=false` のパラメータで切って比べられます）。手が背景よりカメラに近いと一部が残ります（視差）。
 さらに、アームが動いている間（`/expression_active` が True か、関節の速さが 0.05 rad/s 超）は数えず、
 止まってから 0.5 秒後に数え直します。このとき確認用の画像の上端は青になります。drowsy の揺れの最中は手振りで起きません。
-今はノートPCの内蔵カメラで試せます。本番はアーム先端のウェブカメラ（2026-11-30 決定）で、
+今はノートPCの内蔵カメラで試せます。本番はアーム先端の RealSense のカラー画像を使う予定です（2026-12-14 決定、入口は未実装）。
+ウェブカメラなら
 `device:=N`（`/dev/videoN`）で切り替えます。RealSense と深度の条件（手が机から浮いているか）は使わないことになりました。
 
 MediaPipe は専用の venv に入れます（ROS は `--system-site-packages` で使い、NumPy は ROS と同じ 1.26.4 に固定）。
