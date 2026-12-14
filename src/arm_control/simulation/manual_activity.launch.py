@@ -43,6 +43,8 @@ def generate_launch_description():
         DeclareLaunchArgument('led_view', default_value='true'),
         DeclareLaunchArgument('led_port', default_value='',
                               description='STM32 のシリアル（例 /dev/ttyACM0）。空なら送らない。'),
+        DeclareLaunchArgument('tip_model', default_value='true',
+                              description='実機と同じ先端の箱（RealSense・ライト・指）を MoveIt に入れる。'),
         DeclareLaunchArgument('nod', default_value='true'),
         DeclareLaunchArgument('nod_amplitude_deg', default_value='3.0'),
         DeclareLaunchArgument('nod_period', default_value='6.0'),
@@ -78,6 +80,10 @@ def generate_launch_description():
             '--ros-args', '-p', ['port:=', LaunchConfiguration('led_port')],
         ], condition=IfCondition(PythonExpression(
             ["'", LaunchConfiguration('led_port'), "' != ''"])), output='screen'),
+        ExecuteProcess(cmd=[
+            '/usr/bin/python3', str(Path(__file__).resolve().parent / 'tip_scene.py'),
+            '--ros-args', '-p', 'use_sim_time:=true',
+        ], condition=IfCondition(LaunchConfiguration('tip_model')), output='screen'),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(monitor.with_name('sleep_expression.py')),
             '--ros-args', '-p', 'use_sim_time:=true',
