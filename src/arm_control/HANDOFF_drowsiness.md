@@ -30,6 +30,14 @@
   先端の箱を登録するようにした（ブランチ `feat/sim-tip-boxes`）。別の domain の MoveIt と、かいとさんが起動中のシミュレーション（domain 87）へ
   登録できたことを `/get_planning_scene` で確認。RViz での見え方はエージェント未確認。launch の `tip_model` 引数は、
   シミュレーション起動中で二重起動の分岐に入るため、起動しての確認はまだ（構文だけ確認）。
+- 同日 13:26・13:30、かいとさんが実機launchを2回起動（箱のまま試すと決めた）。2回とも ID 2〜9 の全モーターが無応答
+  （`There is no status packet!` → `Failed to read a config file`）で、ドライバの初期化に失敗。トルクは入らず、腕は動いていない。
+  かいとさんは「全部電源入ってるね」。`/dev/ttyUSB0` は FTDI（`0403:6014`）で権限もある。今日の apt upgrade で
+  `ros-jazzy-dynamixel-sdk` が 4.0.3 → 4.1.0 に上がっていたので、SDK を使わない ping だけの `ping_dynamixel.py` を追加して切り分けた
+  （ブランチ `feat/ping-dynamixel`）。かいとさんが実行し、3 Mbps・1 Mbps・57600 bps のどれでも返事 0/8 台。
+  → SDK の更新は原因ではなく、ロボット側（モーターへの電源か、土台の基板からモーターへの線）。原因は未特定。
+  1回目の launch はかいとさんの依頼（「落として」）でエージェントが SIGINT で止め、Gazebo も依頼で止めた。
+  2回目の途中で STM32 の `/dev/ttyACM0` が抜けた（意図したものかは未確認）。
 - 同日、かいとさんが `sudo apt update && sudo apt upgrade` を実行した。ROS のパッケージが更新された可能性があるので、
   実機の前に `colcon build` と Gazebo での確認を勧めた（実施は未確認）。
 
