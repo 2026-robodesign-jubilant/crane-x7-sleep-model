@@ -26,14 +26,15 @@ from drowsiness_expression import DrowsinessExpression, JOINTS
 SLEEP_STATES = ('awake', 'drowsy', 'asleep')
 
 
-def sleep_pose(origin):
-    """肩10°・肘−120°・手首−70°。ピッチ合計−180°で先端の+Zが下向き。
+# 手先の回転。先端の RealSense とライトを結ぶ棒は、手先0°だと手首を曲げる面の中にあり、
+# 手首を深く曲げると片方が前腕へ寄る。90°回して棒を手首の軸と平行にする（2026-12-14）。
+HAND_ROLL = math.radians(90)
 
-    手先の回転は0°にそろえる（2026-12-14）。先端のウェブカメラとライトを結ぶ棒が手首の軸と平行になり、
-    手首を曲げても棒の端が前腕へ近づかない。
-    """
+
+def sleep_pose(origin):
+    """肩10°・肘−120°・手首−70°、手先の回転90°。ピッチ合計−180°で先端の+Zが下向き。"""
     return [origin[0], math.radians(10), 0.0, math.radians(-120),
-            0.0, math.radians(-70), 0.0]
+            0.0, math.radians(-70), HAND_ROLL]
 
 
 def waiting_pose(origin):
