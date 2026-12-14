@@ -113,9 +113,14 @@ class HardwareGuardTest(unittest.TestCase):
 
 class HardwareTrajectoryTest(unittest.TestCase):
     def measured_sleep_pose(self):
-        return [-0.007669903939428206, 0.16873788666742054, 0.0015339807878856412,
-                -2.1751847572218392, -0.0015339807878856412, -1.2241166687327416,
-                0.006135923151542565 + math.pi / 2]   # 実測は手先0°のとき。今の睡眠姿勢（手先90°）に合わせる
+        # 2026-11-02 の実機で、睡眠姿勢（当時は肩10°・肘−120°・手首−70°）を保持していたときの実測。
+        # 目標とのずれ（肘が約−4.6°垂れる）を、今の睡眠姿勢に足して使う。
+        measured = [-0.007669903939428206, 0.16873788666742054, 0.0015339807878856412,
+                    -2.1751847572218392, -0.0015339807878856412, -1.2241166687327416,
+                    0.006135923151542565]
+        target_then = [0., math.radians(10), 0., math.radians(-120), 0., math.radians(-70), 0.]
+        now = sleep_pose([measured[0]] + [0.] * 6)
+        return [now[i] + measured[i] - (measured[0] if i == 0 else target_then[i]) for i in range(7)]
 
     def test_measured_elbow_offset_starts_continuously_without_moving_center(self):
         current = self.measured_sleep_pose()
