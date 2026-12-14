@@ -215,6 +215,16 @@ source /opt/ros/jazzy/setup.bash
 ros2 launch ./src/arm_control/wave_webcam.launch.py k_up:=0.3
 ```
 
+RealSense のカラー画像で試すときは、その `/dev/video` の番号を `device:=` に渡します（2026-12-14 の PC では `device:=8`。
+番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります）。大きさは 424×240 になります。
+
+```bash
+ros2 launch ./src/arm_control/wave_webcam.launch.py device:=8 width:=424 height:=240 k_up:=0.3
+```
+
+実機やシミュレーションの launch と一緒に動かすときは、同じ `ROS_DOMAIN_ID` で `drowsiness:=false` を付けます
+（眠気ノードを2つにしないため。`k_up` は効きません）。
+
 `k_up:=0.3` にすると約 6 秒で asleep になります（既定は 0.03）。ただし眠くなる力も10倍なので、
 起こすには **3 秒以上続けて** 振ります。2 秒ほど（`/wake` 4回）では眠気が約 0.55 までしか下がらず、
 起床の 0.4 未満に届きません（2026-11-30 に実際にこうなった）。既定の 0.03 なら約 2 秒で起きます。
