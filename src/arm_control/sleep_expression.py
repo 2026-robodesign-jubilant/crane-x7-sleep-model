@@ -26,23 +26,27 @@ from drowsiness_expression import DrowsinessExpression, JOINTS
 SLEEP_STATES = ('awake', 'drowsy', 'asleep')
 
 
-def sleep_pose(origin):
-    """肩−10°・肘−115°・手首−55°、手先の回転0°。ピッチ合計−180°で先端の+Zが下向き。
+# 肩・肘・手首の角度の合計。−180°で先端が真下、−165°は真下から15°前向き。
+# 先端に RealSense とライトを付けたあとは、手首を約60°より深く曲げるとライト側が前腕に寄る。
+# 真下向きのままだと腕全体を下げるしかなく、うとうとの底で指先が机から約6〜7 cmになった（2026-12-14 実機）。
+# 15°前へ傾けると約14 cmになる（かいとさんが選択）。
+TIP_PITCH = math.radians(-165)
 
-    手先を回さず、RealSense が上・ライトが下の向きのまま使う（2026-12-14）。先端の板は手先を約80°回すと
-    突起が腕に当たるので、回して棒を横にする案（90°）は使えなかった。棒が手首を曲げる面の中にあるぶん、
-    手首の曲げを浅く（−55°）して、ライト側が前腕に寄らないようにしている。
+
+def sleep_pose(origin):
+    """肩0°・肘−105°・手首−60°、手先の回転0°。先端は真下から15°前向き。
+
+    手先は回さず、RealSense が上・ライトが下の向きのまま使う（先端の板は手先を約80°回すと腕に当たる）。
     """
-    return [origin[0], math.radians(-10), 0.0, math.radians(-115),
-            0.0, math.radians(-55), 0.0]
+    return [origin[0], 0.0, 0.0, math.radians(-105),
+            0.0, TIP_PITCH - math.radians(-105), 0.0]
 
 
 def waiting_pose(origin):
-    """睡眠姿勢から肩を10°起こし、肘と手首を5°ずつ深く曲げて先端の下向きを保つ待機姿勢（肩0°・肘−120°・手首−60°）。"""
+    """睡眠姿勢から肩を10°起こし、肘を10°深く曲げて先端の向きを保つ待機姿勢（肩10°・肘−115°・手首−60°）。"""
     pose = sleep_pose(origin)
     pose[1] += math.radians(10)
-    pose[3] -= math.radians(5)
-    pose[5] -= math.radians(5)
+    pose[3] -= math.radians(10)
     return pose
 
 
@@ -181,7 +185,7 @@ class SleepExpression(DrowsinessExpression):
         self.create_subscription(String, '/sleep_state', self.on_sleep_state, 10)
         self.planner = self.create_client(GetMotionPlan, '/plan_kinematic_path')
         self.validity = self.create_client(GetStateValidity, '/check_state_validity')
-        self.get_logger().info('睡眠表現: drowsyで先端を真下に向けてうとうと、asleepで呼吸、awakeで戻ります')
+        self.get_logger().info('睡眠表現: drowsyで頭を下げてうとうと、asleepで呼吸、awakeで戻ります')
 
     def on_drowsiness(self, msg):
         # 眠気の値は鮮度の確認に使う。失敗後の再開は on_sleep_state の awake で判断する。
@@ -389,7 +393,7 @@ class SleepExpression(DrowsinessExpression):
             self.get_logger().info('睡眠姿勢に近い待機姿勢に到達しました')
         elif success and self.motion_kind == 'lowering':
             self.sleeping = True
-            self.get_logger().info('先端を真下に向けた睡眠姿勢に到達しました')
+            self.get_logger().info('頭を下げた睡眠姿勢に到達しました')
         elif success and self.motion_kind == 'waking':
             self.sleeping = False
             self.awake_pose = self.sleep_center = None

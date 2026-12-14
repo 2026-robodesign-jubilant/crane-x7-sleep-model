@@ -12,7 +12,7 @@ from action_msgs.msg import GoalStatus
 from control_msgs.action import FollowJointTrajectory
 from std_msgs.msg import Float32, String
 
-from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, breath_cycle,
+from sleep_expression import (TIP_PITCH, BREATH_EXHALE, BREATH_INHALE, SleepExpression, breath_cycle,
                               breath_fill, sleep_cycle, sleep_pose, waiting_pose)
 
 
@@ -21,10 +21,10 @@ class SleepPoseTest(unittest.TestCase):
         origin = [.8, .4, .2, -2., .1, .4, -.3]
         waiting = waiting_pose(origin)
         sleeping = sleep_pose(origin)
-        self.assertAlmostEqual(sum(waiting[i] for i in (1, 3, 5)), -math.pi)
+        self.assertAlmostEqual(sum(waiting[i] for i in (1, 3, 5)), TIP_PITCH)
         for i in range(7):
             self.assertAlmostEqual(waiting[i] - sleeping[i],
-                                   math.radians({1: 10, 3: -5, 5: -5}.get(i, 0)))
+                                   math.radians({1: 10, 3: -10}.get(i, 0)))
 
     def test_sleep_pose_points_down_for_different_start_poses(self):
         for origin in ([0.0] * 7, [.8, .4, .2, -2., .1, .4, -.3]):
@@ -32,14 +32,14 @@ class SleepPoseTest(unittest.TestCase):
             self.assertEqual(pose[0], origin[0])
             # 手先は回さない（先端の板が、回すと腕に当たる）。
             self.assertEqual((pose[2], pose[4], pose[6]), (0., 0., 0.))
-            self.assertAlmostEqual(pose[1] + pose[3] + pose[5], -math.pi)
+            self.assertAlmostEqual(pose[1] + pose[3] + pose[5], TIP_PITCH)
 
     def test_sway_keeps_tip_down(self):
         center = sleep_pose([0.] * 7)
         bounds = [(-math.pi, math.pi, 1.)] * 7
         points = sleep_cycle(center, math.radians(3), 6., bounds)
         for point in points:
-            self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), -math.pi)
+            self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), TIP_PITCH)
             self.assertAlmostEqual(point.velocities[1], -point.velocities[5])
         # 3°沈み、戻るときに中心を1.5°越える（中心は睡眠姿勢の肩の角度）。
         self.assertAlmostEqual(max(p.positions[1] for p in points) - center[1], math.radians(1.5), places=4)
@@ -98,7 +98,7 @@ class BreathTest(unittest.TestCase):
         self.assertEqual(list(points[-1].positions), center)
         self.assertEqual(list(points[-1].velocities), [0.] * 7)
         for point in points:
-            self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), -math.pi)
+            self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), TIP_PITCH)
 
     def test_breath_is_slower_than_the_wave_gate_threshold(self):
         # 手振り検出・活動度は関節の速さのノルムが0.05 rad/sを超えると「動いている」とみなす。
