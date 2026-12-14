@@ -25,6 +25,11 @@
   （エージェントが「替わっている」と言い、かいとさんが「グリッパーは変えてないよ」と訂正。11月から同じ）。
   板から指先まで「10cmくらい」→ `TIP_BOXES` に指の箱を足し、前へ12 cm・幅を片側8 cmに広げた（ブランチ `fix/tip-box-realsense`）。
   全テスト成功、MoveIt で姿勢と軌道の全点が衝突なし。RealSense〜ライトの全長とライトの前への出は未実測。
+- 同日、かいとさんが `colcon build`（成功。ros2_control の `on_init` が古い書き方という警告あり）のあと Gazebo の手動launchを起動。
+  「えぇ、箱見えないのかよ」→ `simulation/tip_scene.py` と手動launchの `tip_model`（既定 true）を追加し、シミュレーションの MoveIt にも
+  先端の箱を登録するようにした（ブランチ `feat/sim-tip-boxes`）。別の domain の MoveIt と、かいとさんが起動中のシミュレーション（domain 87）へ
+  登録できたことを `/get_planning_scene` で確認。RViz での見え方はエージェント未確認。launch の `tip_model` 引数は、
+  シミュレーション起動中で二重起動の分岐に入るため、起動しての確認はまだ（構文だけ確認）。
 - 同日、かいとさんが `sudo apt update && sudo apt upgrade` を実行した。ROS のパッケージが更新された可能性があるので、
   実機の前に `colcon build` と Gazebo での確認を勧めた（実施は未確認）。
 
