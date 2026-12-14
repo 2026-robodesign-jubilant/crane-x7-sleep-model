@@ -26,26 +26,23 @@ from drowsiness_expression import DrowsinessExpression, JOINTS
 SLEEP_STATES = ('awake', 'drowsy', 'asleep')
 
 
-# 手先の回転。先端の RealSense とライトを結ぶ棒は、手先0°だと手首を曲げる面の中にあり、
-# 手首を深く曲げると片方が前腕へ寄る。90°回して棒を手首の軸と平行にする（2026-12-14）。
-HAND_ROLL = math.radians(90)
-
-
 def sleep_pose(origin):
-    """肩10°・肘−120°・手首−70°、手先の回転90°。ピッチ合計−180°で先端の+Zが下向き。"""
-    return [origin[0], math.radians(10), 0.0, math.radians(-120),
-            0.0, math.radians(-70), HAND_ROLL]
+    """肩−10°・肘−115°・手首−55°、手先の回転0°。ピッチ合計−180°で先端の+Zが下向き。
+
+    手先を回さず、RealSense が上・ライトが下の向きのまま使う（2026-12-14）。先端の板は手先を約80°回すと
+    突起が腕に当たるので、回して棒を横にする案（90°）は使えなかった。棒が手首を曲げる面の中にあるぶん、
+    手首の曲げを浅く（−55°）して、ライト側が前腕に寄らないようにしている。
+    """
+    return [origin[0], math.radians(-10), 0.0, math.radians(-115),
+            0.0, math.radians(-55), 0.0]
 
 
 def waiting_pose(origin):
-    """睡眠姿勢から肩を10°起こし、肘を10°深く曲げて先端の下向きを保つ待機姿勢。
-
-    手首は睡眠姿勢と同じ−70°のまま（2026-12-14）。以前は手首を−80°にしていたが、
-    手首とグリッパーの間の板（幅10 cm）が前腕に当たる判定になる（限界は約74°）。
-    """
+    """睡眠姿勢から肩を10°起こし、肘と手首を5°ずつ深く曲げて先端の下向きを保つ待機姿勢（肩0°・肘−120°・手首−60°）。"""
     pose = sleep_pose(origin)
     pose[1] += math.radians(10)
-    pose[3] -= math.radians(10)
+    pose[3] -= math.radians(5)
+    pose[5] -= math.radians(5)
     return pose
 
 

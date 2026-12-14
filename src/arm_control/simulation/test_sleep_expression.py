@@ -24,15 +24,14 @@ class SleepPoseTest(unittest.TestCase):
         self.assertAlmostEqual(sum(waiting[i] for i in (1, 3, 5)), -math.pi)
         for i in range(7):
             self.assertAlmostEqual(waiting[i] - sleeping[i],
-                                   math.radians({1: 10, 3: -10}.get(i, 0)))
+                                   math.radians({1: 10, 3: -5, 5: -5}.get(i, 0)))
 
     def test_sleep_pose_points_down_for_different_start_poses(self):
         for origin in ([0.0] * 7, [.8, .4, .2, -2., .1, .4, -.3]):
             pose = sleep_pose(origin)
             self.assertEqual(pose[0], origin[0])
-            # 手先の回転は90°にそろえる（先端の棒を手首の軸と平行にする）。
-            self.assertEqual((pose[2], pose[4]), (0., 0.))
-            self.assertAlmostEqual(pose[6], math.pi / 2)
+            # 手先は回さない（先端の板が、回すと腕に当たる）。
+            self.assertEqual((pose[2], pose[4], pose[6]), (0., 0., 0.))
             self.assertAlmostEqual(pose[1] + pose[3] + pose[5], -math.pi)
 
     def test_sway_keeps_tip_down(self):
@@ -42,9 +41,9 @@ class SleepPoseTest(unittest.TestCase):
         for point in points:
             self.assertAlmostEqual(sum(point.positions[i] for i in (1, 3, 5)), -math.pi)
             self.assertAlmostEqual(point.velocities[1], -point.velocities[5])
-        # 3°沈み、戻るときに中心を1.5°越える。今までの揺れ（7〜13°）の範囲に収まる。
-        self.assertAlmostEqual(max(p.positions[1] for p in points), math.radians(11.5), places=4)
-        self.assertAlmostEqual(min(p.positions[1] for p in points), math.radians(7), places=4)
+        # 3°沈み、戻るときに中心を1.5°越える（中心は睡眠姿勢の肩の角度）。
+        self.assertAlmostEqual(max(p.positions[1] for p in points) - center[1], math.radians(1.5), places=4)
+        self.assertAlmostEqual(min(p.positions[1] for p in points) - center[1], math.radians(-3), places=4)
         self.assertEqual(list(points[0].positions), center)
         self.assertEqual(list(points[-1].positions), center)
 
@@ -79,7 +78,8 @@ class SleepPoseTest(unittest.TestCase):
 
     def test_wrist_limits_are_checked(self):
         bounds = [(-math.pi, math.pi, 1.)] * 7
-        bounds[5] = (math.radians(-71), math.radians(90), 1.)
+        # 肩が1.5°起きると手首は1.5°深く曲がる。睡眠姿勢の手首より1°だけ深い下限では足りない。
+        bounds[5] = (sleep_pose([0.] * 7)[5] - math.radians(1), math.radians(90), 1.)
         with self.assertRaises(ValueError):
             sleep_cycle(sleep_pose([0.] * 7), math.radians(3), 6., bounds)
 
