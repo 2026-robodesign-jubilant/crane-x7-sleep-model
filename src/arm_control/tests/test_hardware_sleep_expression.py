@@ -198,7 +198,7 @@ class HardwareTrajectoryTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 floor_scene(invalid)
 
-    def test_tip_attachment_covers_webcam_and_light(self):
+    def test_tip_attachment_covers_camera_light_and_fingers(self):
         scene = floor_scene(-0.01)
         self.assertTrue(scene.robot_state.is_diff)
         box, = scene.robot_state.attached_collision_objects
@@ -215,7 +215,9 @@ class HardwareTrajectoryTest(unittest.TestCase):
         self.assertGreaterEqual(high[1], 0.135)
         self.assertLessEqual(low[0], -0.05)
         self.assertGreaterEqual(high[0], 0.05)
-        self.assertGreaterEqual(high[2], 0.10)   # 蝶番を前へ倒した分
+        self.assertGreaterEqual(high[2], 0.12)   # 板から指先まで約10 cm＋余裕
+        self.assertLessEqual(low[0], -0.08)      # RealSense の USB プラグが横へ出る分
+        self.assertGreaterEqual(high[0], 0.08)
 
     def trajectory(self):
         return JointTrajectory(joint_names=JOINTS, points=[
