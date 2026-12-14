@@ -64,6 +64,11 @@
 - かいとさん「realsenceで起こせるかためそう」。RealSense のカラー画像は `/dev/video8`（424×240、YUYV。`/dev/video4`・`6` は
   深度・赤外で、開くと固まる）。`wave_webcam.launch.py` に `drowsiness`（既定 true）を足し、実機 launch と一緒に使えるようにした
   （ブランチ `feat/wave-with-hardware`）。RealSense での手振りは未確認。
+  その後 RealSense から画像が来なくなった：`wave_webcam.launch.py device:=8` は `select() timeout`、`realsense2_camera` も
+  `Frames didn't arrived within 5 seconds`。差し直し・別の USB 口でも同じ。RealSense は毎回 USB 2（480M、`version 2.10`）で
+  つながっていて、USB 3 になっていない。認識とファームウェアの読み取りはできる。14:08頃に一度だけ 424×240 を読めた。
+  ケーブル（写真では白いケーブル）が USB 2 用か、弱い可能性が高い。USB 3 のケーブルでの確認はまだ。
+  番号を調べるとき、エージェントが深度・赤外の `/dev/video4`・`6` も開いて打ち切っている（それが引き金かは不明）。
 - 同日、かいとさんが `sudo apt update && sudo apt upgrade` を実行した。ROS のパッケージが更新された可能性があるので、
   実機の前に `colcon build` と Gazebo での確認を勧めた（実施は未確認）。
 
