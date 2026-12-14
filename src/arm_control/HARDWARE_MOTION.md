@@ -135,6 +135,18 @@ TFとrobot_descriptionも`/hardware_observation/`配下へ分けています。
 可動域外の姿勢では起動時の位置書き込みで動く可能性があります。
 終了時は低いPIDゲインへ変更する実装なので、終了後の姿勢保持にも注意が必要です。
 
+## モーターが返事をしないとき
+
+起動時に `There is no status packet!`・`Failed to read a config file` が出てトルクが入らない場合、launch を止めてから、
+SDK を使わない ping（機種番号を尋ねるだけ。トルク・位置・設定には書き込まない）で切り分ける。
+
+```bash
+python3 src/arm_control/ping_dynamixel.py /dev/ttyUSB0
+```
+
+8/8 台なら配線は正常でソフト側、0/8 台ならモーターの電源か土台まわりの線、一部だけなら途中の線。
+2026-12-14 は 0/8 台だった（原因は未特定）。
+
 ## 依存関係と起動構成の確認（実機を起動しない）
 
 ```bash
