@@ -30,7 +30,7 @@
   2026-12-14 に、先端のウェブカメラ・ライト・固定具を大きめの箱（`TIP_BOXES`）として実機の衝突モデルに入れ、
   待機姿勢を肩20°・肘−130°・手首−70°、手先の回転を90°に変えた（RealSense とライトを結ぶ向きは先端の x。最初は y と取り違えていた）。この構成での実機動作は未確認。
   同日、カメラは結局 RealSense に戻った（先端は RealSense＋ライト、板は `CRANE-X7_D435_Lightmount`）。箱はウェブカメラ用の
-  見積もりのままで、RealSense でも外側を覆う大きさだが、実物との照合はまだ。手振りは RealSense のカラー画像を使う（入口は未実装）。
+  見積もりのままで、RealSense でも外側を覆う大きさだが、実物との照合はまだ。手振りは RealSense のカラー画像を使う（`wave_webcam.launch.py device:=8`。RealSense 単独で起こせることを確認。実機と一緒には未確認）。
 - 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
