@@ -84,7 +84,7 @@ ros2 launch ./src/arm_control/simulation/manual_activity.launch.py nod_amplitude
 手動操作や活動度・眠気だけを検証する場合は `nod:=false` を指定します（起動時の待機位置への移動も無効）。
 既存の `drowsiness_expression.py` は以前の肩だけの往復動作として残しています。
 headlessの `activity_check.launch.py` はMoveItを起動しないため、新しい睡眠表現の検証には
-MoveIt付きの `crane_x7_with_table.launch.py` を使用します。
+MoveIt付きの `gazebo_with_table.launch.py`（公式の `crane_x7_with_table.launch.py` を元にした版）を使用します。
 
 ```bash
 source /opt/ros/jazzy/setup.bash

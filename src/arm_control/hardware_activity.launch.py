@@ -34,7 +34,8 @@ def check_serial_access(context):
 
 def generate_launch_description():
     scripts = Path(__file__).resolve().parent
-    driver = Path(get_package_share_directory('crane_x7_control')) / 'launch/crane_x7_control.launch.py'
+    # 公式の control launch に control_update_rate 引数を足した版（公式は書き換えない）。
+    driver = scripts / 'hardware_control.launch.py'
     moveit = Path(get_package_share_directory('crane_x7_moveit_config')) / 'launch/run_move_group.launch.py'
     hardware_args = {
         'port_name': LaunchConfiguration('port'),

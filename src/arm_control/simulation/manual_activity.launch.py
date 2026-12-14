@@ -5,7 +5,6 @@ import fcntl
 import os
 from pathlib import Path
 
-from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, EmitEvent, ExecuteProcess, IncludeLaunchDescription,
@@ -36,7 +35,6 @@ def generate_launch_description():
     # Launch may release the temporary module used to load this file. Keep a
     # strong reference to the open descriptor until the launch process exits.
     atexit.register(_session_lock.close)
-    gazebo_launch = Path(get_package_share_directory('crane_x7_gazebo')) / 'launch'
     monitor = Path(__file__).resolve().parents[1] / 'activity_monitor.py'
     return LaunchDescription([
         DeclareLaunchArgument('plot', default_value='true'),
@@ -56,7 +54,8 @@ def generate_launch_description():
         SetEnvironmentVariable('ROS_HOME', '/tmp/crane_x7_manual_ros'),
         SetEnvironmentVariable('ROS_LOG_DIR', '/tmp/crane_x7_manual_ros/log'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(
-            str(gazebo_launch / 'crane_x7_with_table.launch.py'))),
+            # 公式の crane_x7_with_table.launch.py を元にした版（公式は書き換えない）。
+            str(Path(__file__).resolve().parent / 'gazebo_with_table.launch.py'))),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(monitor),
             '--ros-args', '-p', 'use_sim_time:=true',

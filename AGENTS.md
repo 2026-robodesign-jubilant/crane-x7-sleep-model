@@ -18,9 +18,10 @@
 3. `src/arm_control/HANDOFF_drowsiness.md` — 引き継ぎと未確認事項
 4. `src/arm_control/README.md` — セットアップと起動方法
 
-自作コードとシミュレーションは `src/arm_control/`、同梱の依存コードは `src/crane_x7_ros/` にある。
+自作コードとシミュレーションは `src/arm_control/` にある。`src/crane_x7_ros/` は公式（rt-net）の Git サブモジュールで、
+中身を書き換えない（2026-12-14。変更が要るときは `src/arm_control/` 側に自作 launch として置く）。
 `src/crane_x7_description/` は非商用使用許諾規約のため同梱せず、`crane_x7.repos` で取得する（Git 管理対象外）。
-依存コードを変更するときは `src/arm_control/THIRD_PARTY.md` も確認する。
+依存コードの固定コミットを変えるときは `src/arm_control/THIRD_PARTY.md` も確認する。
 
 `private_notes/` があれば、上の資料と一緒に `private_notes/README.md` も読む。
 ユーザーの個人的なやり取り・学習の進み具合・進め方の希望の記録で、`.gitignore` により Git 管理外。

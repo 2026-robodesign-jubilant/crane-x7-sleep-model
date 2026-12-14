@@ -1,5 +1,17 @@
 # 引き継ぎ：眠気（内部状態）と活動度の実装
 
+## 2026-12-14：crane_x7_ros を同梱からサブモジュールへ（ブランチ `refactor/crane-x7-ros-submodule`）
+
+- 理由：統合するとき、各モジュールが別々の crane_x7_ros を持っていると合わせにくい（かいとさんがチームで聞いた話）。
+- `src/crane_x7_ros/` は rt-net/crane_x7_ros のサブモジュール（コミットは同梱時と同じ `3761ab1`）。中身は書き換えない。
+- 同梱時に書き換えていた launch 2つは、自作側へ移した。同梱版と公式の違いがこの2つだけであることは照合済み。
+  - `hardware_control.launch.py`（元：`crane_x7_control.launch.py`。`control_update_rate` 引数）
+  - `simulation/gazebo_with_table.launch.py`（元：`crane_x7_with_table.launch.py`。サーバーとGUIを別管理、`gazebo_gui` 引数）
+- 確認したこと：ビルド、単体テスト、`manual_activity.launch.py gazebo_gui:=false` で待機→約31秒で drowsy、終了後に Gazebo が残らない。
+  `hardware_control.launch.py --show-args` に `control_update_rate` が出る。
+- 未確認：実機での起動（50 Hz で動くこと）。Gazebo の画面を出した状態での起動。
+- `crane_x7_description` は今までどおり `crane_x7.repos` で取得（サブモジュールにはしていない）。
+
 ## 2026-12-14：後輩が使いやすい形への整理（方針だけ。未着手）
 
 - かいとさん「機能ごとにリポジトリ分けておいたほうがいいかも。後輩が使いやすいように」。

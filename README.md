@@ -30,19 +30,27 @@ LED はマイコン（STM32、別の担当）の PWM で光らせる予定で、
 | パス | 内容 | ライセンス |
 |---|---|---|
 | `src/arm_control/` | 自作の活動度・眠気・睡眠表現ノード、launch、テスト、資料 | BSD 3-Clause（ルートの `LICENSE`） |
-| `src/crane_x7_ros/` | [rt-net/crane_x7_ros](https://github.com/rt-net/crane_x7_ros) を同梱（ローカル修正あり） | Apache License 2.0（同梱の `LICENSE`） |
+| `src/crane_x7_ros/` | [rt-net/crane_x7_ros](https://github.com/rt-net/crane_x7_ros) の Git サブモジュール（公式のまま。書き換えない） | Apache License 2.0（サブモジュール内の `LICENSE`） |
 | `src/crane_x7_description/` | **同梱しない**。`crane_x7.repos` で [rt-net/crane_x7_description](https://github.com/rt-net/crane_x7_description) を取得 | RT Corporation 非商用使用許諾規約 |
 
-固定コミットとローカル修正は [src/arm_control/THIRD_PARTY.md](src/arm_control/THIRD_PARTY.md) にあります。
+固定コミットと、公式の launch を元にした自作 launch は [src/arm_control/THIRD_PARTY.md](src/arm_control/THIRD_PARTY.md) にあります。
+ほかのモジュールと1つのワークスペースへまとめるときは、`src/arm_control/` だけを持ち込み、`crane_x7_ros` は統合先のものを使えます。
 
 ## セットアップ
 
 Ubuntu 24.04 / ROS 2 Jazzy / Gazebo / MoveIt 2 を使います。
 
 ```bash
-git clone https://github.com/2026-robodesign-jubilant/crane-x7-sleep-model.git ~/crane-x7-sleep-model
+git clone --recurse-submodules https://github.com/2026-robodesign-jubilant/crane-x7-sleep-model.git ~/crane-x7-sleep-model
 cd ~/crane-x7-sleep-model
 source /opt/ros/jazzy/setup.bash
+```
+
+`--recurse-submodules` で `src/crane_x7_ros/`（サブモジュール）も一緒に取得します。
+付けずに clone した場合や、`git pull` のあとに `src/crane_x7_ros/` が空・古い場合は、次を実行します。
+
+```bash
+git submodule update --init
 ```
 
 `crane_x7_description` を取得します（RT Corporation の非商用使用許諾規約に同意のうえ使用してください）。

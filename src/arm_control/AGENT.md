@@ -180,6 +180,8 @@ ELEGNT論文のキーフレーム再生ベースの表現に対し、**連続的
 このリポジトリ（`2026-robodesign-jubilant/crane-x7-sleep-model`）のルートを colcon ワークスペースとして使います。
 2026-11-16 にチームリポジトリ `2026-robodesign-jubilant/4s_robodesign_Jubilant` から、
 睡眠モデル（`src/arm_control/`）と依存コード（`src/crane_x7_ros/`）を履歴ごと移しました。
+2026-12-14 に `src/crane_x7_ros/` を同梱から公式の Git サブモジュールへ変えました（中身は書き換えない。
+統合時に各モジュールが別々の crane_x7_ros を持つと合わせにくいため）。
 `src/crane_x7_description/` は同梱せず、ルートの `crane_x7.repos` で公式から取得します（`THIRD_PARTY.md`）。
 この資料のコード名と `simulation/` は `src/arm_control/` からの相対パスです。
 ルートの `AGENTS.md` と `src/arm_control/AGENTS.md` を入口に、この資料と引き継ぎ資料を読みます。

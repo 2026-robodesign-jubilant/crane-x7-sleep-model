@@ -11,6 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# 変更の表示: rt-net/crane_x7_ros（コミット 3761ab1）の
+# crane_x7_gazebo/launch/crane_x7_with_table.launch.py を元にしている。
+# Gazebo のサーバーと GUI を別プロセスとして launch から管理し、どちらかが終わると全体を終える。
+# gazebo_gui 引数で GUI の表示を切り替えられる。経緯は THIRD_PARTY.md。
 
 import os
 

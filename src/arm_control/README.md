@@ -8,10 +8,11 @@
 
 Ubuntu 24.04 / ROS 2 Jazzy と Gazebo、MoveIt 2 を使用します。
 以下はこのリポジトリのルートで実行してください。
-`crane_x7_description` は同梱していないので、最初に公式から取得します（`git clone` を使う場合はルートの README を参照）。
+`crane_x7_ros` はサブモジュール、`crane_x7_description` は同梱していないので、最初に両方を取得します（`git clone` を使う場合はルートの README を参照）。
 
 ```bash
 source /opt/ros/jazzy/setup.bash
+git submodule update --init
 vcs import src < crane_x7.repos
 rosdep install --from-paths src/crane_x7_ros src/crane_x7_description --ignore-src -r -y
 sudo apt install ros-jazzy-rqt-plot ros-jazzy-gz-ros2-control
@@ -19,8 +20,8 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-CRANE-X7 の依存パッケージのうち `src/crane_x7_ros/` は同梱、`src/crane_x7_description/` は
-ライセンスの都合で `crane_x7.repos` から取得します。取得元・固定コミット・ローカル修正は
+CRANE-X7 の依存パッケージのうち `src/crane_x7_ros/` は公式の Git サブモジュール（書き換えない）、`src/crane_x7_description/` は
+ライセンスの都合で `crane_x7.repos` から取得します。取得元・固定コミット・公式の launch を元にした自作 launch は
 [THIRD_PARTY.md](THIRD_PARTY.md) を参照してください。
 
 ## 起動

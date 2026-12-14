@@ -11,6 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# 変更の表示: rt-net/crane_x7_ros（コミット 3761ab1）の
+# crane_x7_control/launch/crane_x7_control.launch.py を元にしている。
+# control_update_rate 引数を足し、controller_manager の周期を起動時に変えられるようにした
+# （標準は元と同じ 200 Hz）。経緯は THIRD_PARTY.md。
 
 import os
 
