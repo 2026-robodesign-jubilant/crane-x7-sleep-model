@@ -115,7 +115,7 @@ class HardwareTrajectoryTest(unittest.TestCase):
     def measured_sleep_pose(self):
         return [-0.007669903939428206, 0.16873788666742054, 0.0015339807878856412,
                 -2.1751847572218392, -0.0015339807878856412, -1.2241166687327416,
-                0.006135923151542565]
+                0.006135923151542565 + math.pi / 2]   # 実測は手先0°のとき。今の睡眠姿勢（手先90°）に合わせる
 
     def test_measured_elbow_offset_starts_continuously_without_moving_center(self):
         current = self.measured_sleep_pose()
@@ -210,14 +210,13 @@ class HardwareTrajectoryTest(unittest.TestCase):
             for i, c in enumerate((pose.position.x, pose.position.y, pose.position.z)):
                 low[i] = min(low[i], c - shape.dimensions[i] / 2)
                 high[i] = max(high[i], c + shape.dimensions[i] / 2)
-        # 実物：y の向きに全長 27 cm（左右どちらがカメラでもよいよう対称）、カメラの幅が x に 10 cm。
-        self.assertLessEqual(low[1], -0.135)
-        self.assertGreaterEqual(high[1], 0.135)
-        self.assertLessEqual(low[0], -0.05)
-        self.assertGreaterEqual(high[0], 0.05)
+        # RealSense とライトを結ぶ向きは x（全長 27 cm を覆う。左右どちらがカメラでもよいよう対称）。
+        self.assertLessEqual(low[0], -0.135)
+        self.assertGreaterEqual(high[0], 0.135)
+        self.assertAlmostEqual(low[0], -high[0])
+        self.assertLessEqual(low[1], -0.08)      # RealSense の幅と USB プラグが横へ出る分
+        self.assertGreaterEqual(high[1], 0.08)
         self.assertGreaterEqual(high[2], 0.12)   # 板から指先まで約10 cm＋余裕
-        self.assertLessEqual(low[0], -0.08)      # RealSense の USB プラグが横へ出る分
-        self.assertGreaterEqual(high[0], 0.08)
 
     def trajectory(self):
         return JointTrajectory(joint_names=JOINTS, points=[

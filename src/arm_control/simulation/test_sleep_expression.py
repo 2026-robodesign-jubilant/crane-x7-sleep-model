@@ -30,8 +30,9 @@ class SleepPoseTest(unittest.TestCase):
         for origin in ([0.0] * 7, [.8, .4, .2, -2., .1, .4, -.3]):
             pose = sleep_pose(origin)
             self.assertEqual(pose[0], origin[0])
-            # 手先の回転も0°にそろえる（先端の棒を手首の軸と平行にする）。
-            self.assertEqual((pose[2], pose[4], pose[6]), (0., 0., 0.))
+            # 手先の回転は90°にそろえる（先端の棒を手首の軸と平行にする）。
+            self.assertEqual((pose[2], pose[4]), (0., 0.))
+            self.assertAlmostEqual(pose[6], math.pi / 2)
             self.assertAlmostEqual(pose[1] + pose[3] + pose[5], -math.pi)
 
     def test_sway_keeps_tip_down(self):
