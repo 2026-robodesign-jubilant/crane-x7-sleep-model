@@ -27,7 +27,8 @@
   `hardware_sleep_expression.py` と `hardware_activity.launch.py` を使う。
   `HARDWARE_MOTION.md`を読む。2026-11-30 に実機（RealSense付き）で「待機→揺れ→静止→`/wake` で復帰」を確認し、
   同日午後に3回続けて再現した。その後 RealSense を外してウェブカメラを先端に付けることになった。
-  実機launchの衝突モデルはD435付きのままなので、ウェブカメラの形を入れて照合するまで実機の動作を開始しない。
+  2026-12-14 に、先端のウェブカメラ・ライト・固定具を大きめの箱（`TIP_BOXES`）として実機の衝突モデルに入れ、
+  待機姿勢を肩20°・肘−130°・手首−70°、手先の回転を0°に変えた。この構成での実機動作は未確認。
 - 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。

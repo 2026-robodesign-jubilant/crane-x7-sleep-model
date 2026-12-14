@@ -27,16 +27,24 @@ SLEEP_STATES = ('awake', 'drowsy', 'asleep')
 
 
 def sleep_pose(origin):
-    """肩10°・肘−120°・手首−70°。ピッチ合計−180°で先端の+Zが下向き。"""
+    """肩10°・肘−120°・手首−70°。ピッチ合計−180°で先端の+Zが下向き。
+
+    手先の回転は0°にそろえる（2026-12-14）。先端のウェブカメラとライトを結ぶ棒が手首の軸と平行になり、
+    手首を曲げても棒の端が前腕へ近づかない。
+    """
     return [origin[0], math.radians(10), 0.0, math.radians(-120),
-            0.0, math.radians(-70), origin[6]]
+            0.0, math.radians(-70), 0.0]
 
 
 def waiting_pose(origin):
-    """睡眠姿勢から肩を10°起こし、手首で先端の下向きを保つ待機姿勢。"""
+    """睡眠姿勢から肩を10°起こし、肘を10°深く曲げて先端の下向きを保つ待機姿勢。
+
+    手首は睡眠姿勢と同じ−70°のまま（2026-12-14）。以前は手首を−80°にしていたが、
+    手首とグリッパーの間の板（幅10 cm）が前腕に当たる判定になる（限界は約74°）。
+    """
     pose = sleep_pose(origin)
     pose[1] += math.radians(10)
-    pose[5] -= math.radians(10)
+    pose[3] -= math.radians(10)
     return pose
 
 

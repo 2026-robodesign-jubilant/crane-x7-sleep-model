@@ -24,14 +24,14 @@ class SleepPoseTest(unittest.TestCase):
         self.assertAlmostEqual(sum(waiting[i] for i in (1, 3, 5)), -math.pi)
         for i in range(7):
             self.assertAlmostEqual(waiting[i] - sleeping[i],
-                                   math.radians({1: 10, 5: -10}.get(i, 0)))
+                                   math.radians({1: 10, 3: -10}.get(i, 0)))
 
     def test_sleep_pose_points_down_for_different_start_poses(self):
         for origin in ([0.0] * 7, [.8, .4, .2, -2., .1, .4, -.3]):
             pose = sleep_pose(origin)
             self.assertEqual(pose[0], origin[0])
-            self.assertEqual(pose[6], origin[6])
-            self.assertEqual((pose[2], pose[4]), (0., 0.))
+            # 手先の回転も0°にそろえる（先端の棒を手首の軸と平行にする）。
+            self.assertEqual((pose[2], pose[4], pose[6]), (0., 0., 0.))
             self.assertAlmostEqual(pose[1] + pose[3] + pose[5], -math.pi)
 
     def test_sway_keeps_tip_down(self):

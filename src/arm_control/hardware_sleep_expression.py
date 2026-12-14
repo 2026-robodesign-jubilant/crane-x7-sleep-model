@@ -5,7 +5,7 @@ import math
 
 from rcl_interfaces.msg import ParameterDescriptor
 from geometry_msgs.msg import Pose
-from moveit_msgs.msg import CollisionObject, PlanningScene
+from moveit_msgs.msg import AttachedCollisionObject, CollisionObject, PlanningScene
 from moveit_msgs.srv import ApplyPlanningScene
 import rclpy
 from rclpy.signals import SignalHandlerOptions
@@ -18,7 +18,38 @@ from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, bre
                               sleep_cycle)
 
 
+# 先端の取り付け物（ウェブカメラ・ライト・固定具）を大きめの箱3つで表す（2026-12-14）。
+# 座標は crane_x7_gripper_base_link（z が指先の向き、指は x の向きに開く、RealSense があった側が +y）。
+# 実物は y の向きに全長 27 cm、ウェブカメラの幅が x の向きに 10 cm。蝶番の角度が決まっていないので、
+# 両側の箱は前（指先側）へ 10 cm まで含める。y は左右対称にして、どちらがカメラ側でも同じにする。
+# 箱ごとに（中心 xyz、大きさ xyz）[m]。
+TIP_LINK = 'crane_x7_gripper_base_link'
+TIP_BOXES = (
+    ((0.0, 0.0, 0.006), (0.10, 0.08, 0.012)),      # 手首とグリッパーの間の板
+    ((0.0, 0.095, 0.045), (0.12, 0.11, 0.11)),     # +y 側の腕と、その先の機器
+    ((0.0, -0.095, 0.045), (0.12, 0.11, 0.11)),    # −y 側
+)
+# 箱が最初から重なっている、取り付け先のまわりのリンク。ここ以外との重なりは衝突として扱う。
+TIP_TOUCH_LINKS = (TIP_LINK, 'crane_x7_gripper_finger_a_link', 'crane_x7_gripper_finger_b_link',
+                   'crane_x7_wrist_link')
+
+
+def tip_attachment():
+    box = AttachedCollisionObject(link_name=TIP_LINK, touch_links=list(TIP_TOUCH_LINKS))
+    box.object.id = 'tip_attachments'
+    box.object.operation = CollisionObject.ADD
+    box.object.header.frame_id = TIP_LINK
+    for center, size in TIP_BOXES:
+        pose = Pose()
+        pose.orientation.w = 1.0
+        pose.position.x, pose.position.y, pose.position.z = center
+        box.object.primitives.append(SolidPrimitive(type=SolidPrimitive.BOX, dimensions=list(size)))
+        box.object.primitive_poses.append(pose)
+    return box
+
+
 def floor_scene(top):
+    """設置面と先端の取り付け物を、MoveIt の計画の場面へ足す差分。"""
     if not math.isfinite(top) or not -0.1 <= top <= 0.0:
         raise ValueError('floor_top must be in [-0.1, 0] m relative to base_link')
     floor = CollisionObject(id='hardware_support_surface', operation=CollisionObject.ADD)
@@ -30,6 +61,7 @@ def floor_scene(top):
     floor.primitive_poses = [pose]
     scene = PlanningScene(is_diff=True)
     scene.robot_state.is_diff = True
+    scene.robot_state.attached_collision_objects = [tip_attachment()]
     scene.world.collision_objects = [floor]
     return scene
 
@@ -156,7 +188,7 @@ class HardwareSleepExpression(SleepExpression):
             try:
                 self.floor_ready = future.result().success
                 if not self.floor_ready:
-                    self.get_logger().error('設置面の衝突モデルを登録できませんでした')
+                    self.get_logger().error('設置面と先端の取り付け物の衝突モデルを登録できませんでした')
             except Exception as error:
                 self.get_logger().error(str(error))
         self.scene_client.call_async(ApplyPlanningScene.Request(scene=self.floor)).add_done_callback(applied)
@@ -175,11 +207,11 @@ class HardwareSleepExpression(SleepExpression):
             response.message = '停止要求を受信しました。トルクは変更しません'
             return response
         if not self.get_parameter('camera_model_confirmed').value:
-            response.message = 'カメラ・固定具のモデル一致が未確認です。動作を開始しません'
+            response.message = '先端の取り付け物（ウェブカメラ・ライト）のモデル一致が未確認です。動作を開始しません'
         elif not self.model_verified:
             response.message = '実機用のrobot_descriptionを確認できていません'
         elif not self.floor_ready:
-            response.message = '設置面の衝突モデルをMoveItへ登録できていません'
+            response.message = '設置面と先端の取り付け物の衝突モデルをMoveItへ登録できていません'
         elif not SleepExpression.inputs_fresh(self, self.now()):
             response.message = '関節情報・眠気・/sleep_state の入力が未受信・古い状態です'
         elif issues := start_state_issues(self.positions, self.bounds):

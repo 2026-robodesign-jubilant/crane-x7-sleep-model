@@ -39,7 +39,7 @@ def generate_launch_description():
     hardware_args = {
         'port_name': LaunchConfiguration('port'),
         'baudrate': LaunchConfiguration('baudrate'),
-        'use_gazebo': 'false', 'use_mock_components': 'false', 'use_d435': 'true',
+        'use_gazebo': 'false', 'use_mock_components': 'false', 'use_d435': 'false',
     }
     return LaunchDescription([
         DeclareLaunchArgument('port', default_value='/dev/ttyUSB0'),
