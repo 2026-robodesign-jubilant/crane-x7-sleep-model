@@ -15,7 +15,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description():
     scripts = Path(__file__).resolve().parent
     loader = RobotDescriptionLoader()
-    loader.use_d435 = 'true'
+    loader.use_d435 = 'false'
     # Only parse this model for display. No hardware component is instantiated.
     loader.use_mock_components = 'true'
     tf_remaps = [('/tf', '/hardware_observation/tf'),
@@ -24,7 +24,7 @@ def generate_launch_description():
         DeclareLaunchArgument('port', default_value='/dev/ttyUSB0'),
         DeclareLaunchArgument('source', default_value='serial', choices=['serial', 'mock']),
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
-        LogInfo(msg='READ-ONLY PREVIEW: candidate D435 mount, not yet verified against hardware. '
+        LogInfo(msg='READ-ONLY PREVIEW: arm only; the webcam and light at the tip are not drawn. '
                     'No control driver, MoveIt or expression node is started.'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(
             str(scripts / 'hardware_readonly.launch.py')),

@@ -15,7 +15,7 @@ from std_srvs.srv import SetBool
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from drowsiness_expression import DrowsinessExpression, JOINTS
-from hardware_sleep_expression import (HardwareSleepExpression, floor_scene,
+from hardware_sleep_expression import (TIP_LINK, HardwareSleepExpression, floor_scene,
                                        hardware_breath_cycle, hardware_sleep_cycle,
                                        start_state_issues,
                                        validate_hardware_trajectory)
@@ -197,6 +197,25 @@ class HardwareTrajectoryTest(unittest.TestCase):
         for invalid in (float('nan'), 0.1, -1.):
             with self.assertRaises(ValueError):
                 floor_scene(invalid)
+
+    def test_tip_attachment_covers_webcam_and_light(self):
+        scene = floor_scene(-0.01)
+        self.assertTrue(scene.robot_state.is_diff)
+        box, = scene.robot_state.attached_collision_objects
+        self.assertEqual(box.link_name, TIP_LINK)
+        self.assertEqual(box.object.header.frame_id, TIP_LINK)
+        self.assertIn(TIP_LINK, box.touch_links)
+        low, high = [9.] * 3, [-9.] * 3
+        for shape, pose in zip(box.object.primitives, box.object.primitive_poses):
+            for i, c in enumerate((pose.position.x, pose.position.y, pose.position.z)):
+                low[i] = min(low[i], c - shape.dimensions[i] / 2)
+                high[i] = max(high[i], c + shape.dimensions[i] / 2)
+        # 実物：y の向きに全長 27 cm（左右どちらがカメラでもよいよう対称）、カメラの幅が x に 10 cm。
+        self.assertLessEqual(low[1], -0.135)
+        self.assertGreaterEqual(high[1], 0.135)
+        self.assertLessEqual(low[0], -0.05)
+        self.assertGreaterEqual(high[0], 0.05)
+        self.assertGreaterEqual(high[2], 0.10)   # 蝶番を前へ倒した分
 
     def trajectory(self):
         return JointTrajectory(joint_names=JOINTS, points=[
