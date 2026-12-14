@@ -30,9 +30,10 @@
   2026-12-14 に、先端のウェブカメラ・ライト・固定具を大きめの箱（`TIP_BOXES`）として実機の衝突モデルに入れ、
   姿勢は、待機が肩10°・肘−115°・手首−60°、睡眠が肩0°・肘−105°・手首−60°、手先の回転は0°、先端は真下から15°前向き
   （RealSense とライトを結ぶ向きは先端の x。手先を90°回す案は板の突起が腕に当たり、真下向きは机に近すぎた）。
-  同日 14:38 に真下向きの版で「待機→うとうと5回→呼吸→`/wake` で復帰」まで実機で通った。15°前向きの版の実機動作は未確認。
+  同日、実機で「待機→うとうと→呼吸→RealSense の手振りで復帰」まで通った（15°前向きの版、`wave_webcam.launch.py drowsiness:=false` を併用）。
+  うとうと中は手振りを数えない（かいとさんは数えたい意向。未着手）。軽く触れると全モーターとの通信が切れるコードがあり、未特定。
   同日、カメラは結局 RealSense に戻った（先端は RealSense＋ライト、板は `CRANE-X7_D435_Lightmount`）。箱はウェブカメラ用の
-  見積もりのままで、RealSense でも外側を覆う大きさだが、実物との照合はまだ。手振りは RealSense のカラー画像を使う（`wave_webcam.launch.py device:=8`。RealSense 単独で起こせることを確認。実機と一緒には未確認）。
+  見積もりのままで、RealSense でも外側を覆う大きさだが、実物との照合はまだ。手振りは RealSense のカラー画像を使う（`wave_webcam.launch.py device:=8`。実機と一緒に動かして起こせることを確認）。
 - 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
