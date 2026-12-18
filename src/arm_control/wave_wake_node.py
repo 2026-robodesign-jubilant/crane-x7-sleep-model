@@ -9,6 +9,7 @@ NumPy は ROS と同じ 1.26.4 のまま使い、cv_bridge は使わずに画像
       /wave/debug_image（sensor_msgs/Image rgb8、手首の位置と判定を描いた確認用）
 """
 
+import os
 from pathlib import Path
 import signal
 import time
@@ -23,7 +24,22 @@ from std_msgs.msg import Bool, Empty
 
 from wave_detector import MotionGate, WakePacer, WaveDetector
 
-DEFAULT_MODEL = Path(__file__).resolve().parents[2] / 'models' / 'hand_landmarker.task'
+
+
+def default_model():
+    """ワークスペースのルートにある models/hand_landmarker.task を探す。
+
+    ビルドの方式でこのファイルの場所が変わる（src/ の下か install/ の下か）ので、決め打ちにしない。
+    環境変数 ARM_CONTROL_ROOT があればそこだけを見る。なければ起動したフォルダ、このファイルの上のフォルダの順。
+    """
+    relative = Path('models') / 'hand_landmarker.task'
+    if os.environ.get('ARM_CONTROL_ROOT'):
+        return Path(os.environ['ARM_CONTROL_ROOT']) / relative
+    roots = [Path.cwd(), *Path(__file__).resolve().parents[1:6]]
+    return next((root / relative for root in roots if (root / relative).is_file()), roots[0] / relative)
+
+
+DEFAULT_MODEL = default_model()
 CHANNELS = {'rgb8': (3, False), 'bgr8': (3, True), 'rgba8': (4, False), 'bgra8': (4, True)}
 
 
@@ -223,7 +239,8 @@ class WaveWakeNode:
         from mediapipe.tasks import python as mp_tasks
         from mediapipe.tasks.python import vision
         if not Path(model_path).is_file():
-            raise FileNotFoundError(f'手のモデルがありません: {model_path}')
+            raise FileNotFoundError(
+                f'手のモデルがありません: {model_path}（model_path か環境変数 ARM_CONTROL_ROOT で場所を指定できます）')
         options = vision.HandLandmarkerOptions(
             base_options=mp_tasks.BaseOptions(model_asset_path=str(model_path)),
             running_mode=vision.RunningMode.VIDEO, num_hands=1)

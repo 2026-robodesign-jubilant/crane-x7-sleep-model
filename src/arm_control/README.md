@@ -224,6 +224,8 @@ ros2 launch arm_control wave_webcam.launch.py k_up:=0.3
 
 venv（`.venv-mediapipe/`）と手のモデル（`models/`）は、起動したフォルダとワークスペースのルートから探します。
 別の場所に置いたときは、環境変数 `ARM_CONTROL_ROOT` にその親フォルダを入れるか、`mediapipe_python:=`・`model_path:=` で指定します。
+見つからないときは、何も起動せずに、無いものと場所を表示して止まります。
+手振りノード（`wave_wake_node.py`）は venv の python で動かすので、`ros2 run` ではなくこの launch から起動します。
 
 RealSense のカラー画像で試すときは、その `/dev/video` の番号を `device:=` に渡します（2026-12-14 の PC では `device:=8`。
 番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります）。大きさは 424×240 になります。

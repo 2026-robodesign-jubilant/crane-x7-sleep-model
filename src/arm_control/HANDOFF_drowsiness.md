@@ -8,12 +8,16 @@
 - launch 10本は `launch/` へ、`hardware_preview.rviz` は `rviz/` へ移した。
   起動は `ros2 launch arm_control <名前>.launch.py`。これより下の記録にある `./src/arm_control/...launch.py` は古い書き方。
 - launch は今までどおり `/usr/bin/python3` でスクリプトを起動する（場所だけ `lib/arm_control` に変更）。
-- `wave_webcam.launch.py`：venv と手のモデルを、環境変数 `ARM_CONTROL_ROOT`・起動フォルダ・ワークスペースのルートの順に探す。
+- `wave_webcam.launch.py`：venv と手のモデルを、起動フォルダ・ワークスペースのルートの順に探す（環境変数 `ARM_CONTROL_ROOT` があればそこだけ）。
   引数 `mediapipe_python:=`・`model_path:=` でも指定できる。
 - 確認したこと：ビルド、単体テスト11本、全 launch の `--show-args`、別フォルダからの `manual_activity.launch.py gazebo_gui:=false`
   （待機→約30秒で drowsy、終了後に残りなし）、`hardware_readonly.launch.py source:=mock`、`--symlink-install` なしのビルドでの起動。
 - 未確認：実機での `hardware_activity.launch.py`、カメラを使う `wave_webcam.launch.py`、画面を出す launch（Gazebo の画面・LED・グラフ・RViz）。
-- テストは今までどおり `python3 <ファイル>` で実行する（`colcon test` には登録していない）。
+- テストは今までどおり `python3 <ファイル>` で実行できる。`colcon test --packages-select arm_control` でもまとめて走る。
+- レビュー後の修正（同日）：手のモデルと venv が無いときは、何も起動せずに無いものを表示して止まる。
+  `ARM_CONTROL_ROOT` を指定したときはそこだけを見る。`wave_wake_node.py` は `ros2 run` の対象から外した（venv の python が要るため）。
+  `package.xml` の連絡先は GitHub の noreply アドレス。
+- 注意：サブモジュールになる前のブランチへ切り替えるときは、先に `git submodule deinit -f src/crane_x7_ros`（ルートの README）。
 
 ## 2026-12-14：crane_x7_ros を同梱からサブモジュールへ（ブランチ `refactor/crane-x7-ros-submodule`）
 

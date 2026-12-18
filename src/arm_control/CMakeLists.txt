@@ -15,7 +15,6 @@ install(PROGRAMS
   ping_dynamixel.py
   readonly_joint_states.py
   sleep_expression.py
-  wave_wake_node.py
   webcam_publisher.py
   simulation/activity_plot.py
   simulation/led_viewer.py
@@ -24,14 +23,29 @@ install(PROGRAMS
 )
 
 # 単体では起動しない、ノードから import される部品。
+# wave_wake_node.py は MediaPipe の venv の python で動かすので、ros2 run の対象にしない（wave_webcam.launch.py から起動する）。
 install(FILES
   readonly_dynamixel.py
   wave_detector.py
+  wave_wake_node.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
 install(DIRECTORY launch rviz
   DESTINATION share/${PROJECT_NAME}
 )
+
+if(BUILD_TESTING)
+  # colcon test で単体テストを走らせる。どれも実機・Gazebo・カメラを使わない。
+  find_package(ament_cmake_pytest REQUIRED)
+  file(GLOB arm_control_tests CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.py"
+    "${CMAKE_CURRENT_SOURCE_DIR}/simulation/test_*.py"
+  )
+  foreach(test_file ${arm_control_tests})
+    get_filename_component(test_name ${test_file} NAME_WE)
+    ament_add_pytest_test(${test_name} ${test_file} TIMEOUT 120)
+  endforeach()
+endif()
 
 ament_package()

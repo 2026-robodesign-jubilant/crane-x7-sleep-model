@@ -20,6 +20,8 @@
 
 自作コードとシミュレーションは `src/arm_control/` にある。`src/crane_x7_ros/` は公式（rt-net）の Git サブモジュールで、
 中身を書き換えない（2026-12-14。変更が要るときは `src/arm_control/` 側に自作 launch として置く）。
+それより前のブランチやコミットへ切り替えるときは、先に `git submodule deinit -f src/crane_x7_ros` を実行する
+（しないと checkout が止まる）。戻ったら `git submodule update --init`。
 `src/crane_x7_description/` は非商用使用許諾規約のため同梱せず、`crane_x7.repos` で取得する（Git 管理対象外）。
 依存コードの固定コミットを変えるときは `src/arm_control/THIRD_PARTY.md` も確認する。
 

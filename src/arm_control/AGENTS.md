@@ -24,6 +24,7 @@
   （awake/drowsy/asleep）を配信する（2026-11-16）。表現ノードは `/sleep_state` で動く（drowsyでうとうと、asleepで呼吸。2026-12-07）。書類追従は未実装。
 - このフォルダは ROS 2 パッケージ `arm_control`（ament_cmake。2026-12-18）。ノードは Python スクリプトのままで、
   ビルドで `lib/arm_control` に入ったものを launch（`launch/`）から起動する。スクリプトを足したら `CMakeLists.txt` に書く。
+  `wave_wake_node.py` だけは venv の python で動かすので、`ros2 run` の対象にしていない（launch から起動する）。
 - 通常の表現ノードはGazebo用の確認を行う。実機用は別の入口
   `hardware_sleep_expression.py` と `hardware_activity.launch.py` を使う。
   `HARDWARE_MOTION.md`を読む。2026-11-30 に実機（RealSense付き）で「待機→揺れ→静止→`/wake` で復帰」を確認し、
@@ -61,6 +62,7 @@ python3 src/arm_control/tests/test_led_serial_node.py
 ```
 
 `src/arm_control/tests/` の他のテストも同じように1ファイルずつ実行できる。
+まとめて走らせるときは `colcon test --packages-select arm_control` のあと `colcon test-result --verbose`（2026-12-18 に登録）。
 
 画面で動作を見る場合:
 

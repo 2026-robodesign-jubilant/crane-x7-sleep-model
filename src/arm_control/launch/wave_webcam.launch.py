@@ -16,25 +16,34 @@ from pathlib import Path
 
 from ament_index_python.packages import get_package_prefix
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, OpaqueFunction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
-
 
 
 def find_in_workspace(relative):
     """ワークスペースのルートにある venv やモデルを探す。
 
     ビルド後はこの launch が install/ の下に入るので、自分の場所からは決められない。
-    環境変数 ARM_CONTROL_ROOT、起動したフォルダ、--symlink-install の元フォルダ、install/ の親の順に探す。
+    環境変数 ARM_CONTROL_ROOT があればそこだけを見る。
+    なければ起動したフォルダ、--symlink-install の元フォルダ、install/ の親の順に探す。
     """
-    here = Path(__file__).resolve()
-    roots = [Path(os.environ['ARM_CONTROL_ROOT'])] if os.environ.get('ARM_CONTROL_ROOT') else []
-    roots += [Path.cwd(), *here.parents[2:6]]
-    for root in roots:
-        if (root / relative).exists():
-            return root / relative
-    return roots[0] / relative
+    if os.environ.get('ARM_CONTROL_ROOT'):
+        return Path(os.environ['ARM_CONTROL_ROOT']) / relative
+    roots = [Path.cwd(), *Path(__file__).resolve().parents[2:6]]
+    return next((root / relative for root in roots if (root / relative).exists()), roots[0] / relative)
+
+
+def check_files(context):
+    """無いものを起動しようとして分かりにくく落ちる前に、何が無いかを伝える。"""
+    for name, what in (('mediapipe_python', 'MediaPipe を入れた venv の python'), ('model_path', '手のモデル')):
+        path = LaunchConfiguration(name).perform(context)
+        if not Path(path).is_file():
+            raise RuntimeError(
+                f'{what}がありません: {path}\n'
+                f'ワークスペースのルートで起動するか、環境変数 ARM_CONTROL_ROOT か {name}:= で場所を指定してください。'
+                '作り方は src/arm_control/README.md の手振りの節にあります。何も起動していません。')
+    return []
 
 
 def generate_launch_description():
@@ -56,6 +65,7 @@ def generate_launch_description():
                               description='MediaPipe を入れた venv の python'),
         DeclareLaunchArgument('model_path', default_value=str(model),
                               description='手のモデル hand_landmarker.task の場所'),
+        OpaqueFunction(function=check_files),
         LogInfo(msg=['MediaPipe の Python: ', LaunchConfiguration('mediapipe_python')]),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(scripts / 'webcam_publisher.py'), '--ros-args',

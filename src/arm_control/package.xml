@@ -4,7 +4,7 @@
   <name>arm_control</name>
   <version>0.1.0</version>
   <description>CRANE-X7 の睡眠モデル（活動度・眠気・睡眠表現・手振りによる覚醒・LED）</description>
-  <maintainer email="kaikairobot@hotmail.com">Kaito Kondo</maintainer>
+  <maintainer email="76740354+robotKR@users.noreply.github.com">Kaito Kondo</maintainer>
   <license>BSD-3-Clause</license>
   <!-- launch/hardware_control.launch.py と launch/gazebo_with_table.launch.py は crane_x7_ros の派生（THIRD_PARTY.md） -->
   <license>Apache-2.0</license>
@@ -44,6 +44,9 @@
   <exec_depend>crane_x7_description</exec_depend>
   <exec_depend>crane_x7_gazebo</exec_depend>
   <exec_depend>crane_x7_moveit_config</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-pytest</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

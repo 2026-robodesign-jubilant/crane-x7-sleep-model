@@ -29,7 +29,7 @@ LED はマイコン（STM32、別の担当）の PWM で光らせる予定で、
 
 | パス | 内容 | ライセンス |
 |---|---|---|
-| `src/arm_control/` | ROS 2 パッケージ `arm_control`。自作の活動度・眠気・睡眠表現ノード、launch、テスト、資料 | BSD 3-Clause（ルートの `LICENSE`） |
+| `src/arm_control/` | ROS 2 パッケージ `arm_control`。自作の活動度・眠気・睡眠表現ノード、launch、テスト、資料 | BSD 3-Clause（ルートの `LICENSE`）。公式の launch を元にした `launch/hardware_control.launch.py` と `launch/gazebo_with_table.launch.py` だけ Apache License 2.0 |
 | `src/crane_x7_ros/` | [rt-net/crane_x7_ros](https://github.com/rt-net/crane_x7_ros) の Git サブモジュール（公式のまま。書き換えない） | Apache License 2.0（サブモジュール内の `LICENSE`） |
 | `src/crane_x7_description/` | **同梱しない**。`crane_x7.repos` で [rt-net/crane_x7_description](https://github.com/rt-net/crane_x7_description) を取得 | RT Corporation 非商用使用許諾規約 |
 
@@ -48,6 +48,23 @@ source /opt/ros/jazzy/setup.bash
 
 `--recurse-submodules` で `src/crane_x7_ros/`（サブモジュール）も一緒に取得します。
 付けずに clone した場合や、`git pull` のあとに `src/crane_x7_ros/` が空・古い場合は、次を実行します。
+
+```bash
+git submodule update --init
+```
+
+### サブモジュールになる前のブランチへ切り替えるとき
+
+`src/crane_x7_ros/` をサブモジュールにしたのは 2026-12-14 です。それより前のコミットや古いブランチは、同じ場所に
+通常のファイルを持っているので、そのまま `git switch` すると「untracked working tree files would be overwritten」で止まります。
+先にサブモジュールの中身を片付けてから切り替えます。
+
+```bash
+git submodule deinit -f src/crane_x7_ros
+git switch <古いブランチ>
+```
+
+新しいブランチへ戻ったら、もう一度取得します。
 
 ```bash
 git submodule update --init
