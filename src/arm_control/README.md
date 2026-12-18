@@ -78,11 +78,14 @@ ros2 launch arm_control led_demo.launch.py
 ほかの担当の部分とつなぐための一覧です（2026-12-07 時点のコード）。
 表のノードは、ファイル名から `.py` を省いて書いています。
 トピック名はほとんどが絶対名（`/` から始まる名前）です。カメラ画像の出口（`webcam_publisher` の `image_raw`）と
-受け口（`wave_wake_node` の `image`）だけは相対名で、launch で `/webcam/image_raw` につないでいます。
+受け口（`wave_wake_node` の `image`）だけは相対名で、launch でつないでいます。つなぐ先は launch の `camera:=` で決まります
+（`webcam` は `/webcam/image_raw`、`realsense` と `external` は `/camera/camera/color/image_raw`。`image_topic:=` で変えられます）。
+統合先でほかのモジュールが `realsense2_camera` を動かしているときは `camera:=external` にして、カメラのノードを2つにしないでください。
 
 ```text
- webcam_publisher.py              ros2_control（joint_state_broadcaster）
-   | /webcam/image_raw              | /joint_states
+ webcam_publisher.py（または realsense2_camera）
+   | /webcam/image_raw              ros2_control（joint_state_broadcaster）
+   | （/camera/camera/color/image_raw）| /joint_states
    v                                v
  wave_wake_node.py                activity_monitor.py
    | /wake                          | /activity
@@ -113,6 +116,7 @@ ros2 launch arm_control led_demo.launch.py
 |---|---|---|---|---|
 | `/joint_states` | `sensor_msgs/JointState` | ros2_control（観測用の `readonly_joint_states` は `/hardware_observation/joint_states` に出す） | `activity_monitor`、`wave_wake_node`、`sleep_expression` | 関節の角度・速さ。受け取る側は sensor_data QoS（best effort） |
 | `/webcam/image_raw` | `sensor_msgs/Image` | `webcam_publisher` | `wave_wake_node`（launch で `image` を付け替え） | カメラ画像（bgr8、既定 320×240・30 コマ/秒）。sensor_data QoS |
+| `/camera/camera/color/image_raw` | `sensor_msgs/Image` | `realsense2_camera`（`camera:=realsense` で起動。`external` では起動済みのもの） | `wave_wake_node`（launch で `image` を付け替え） | RealSense のカラー画像（rgb8、424×240・30 コマ/秒。深度・赤外は止める）。2026-12-18 追加、実物では未確認 |
 | `/wake` | `std_msgs/Empty` | `wave_wake_node` | `drowsiness_node` | 手振り1回分の刺激（値はなし）。手を振っている間 0.5 秒ごとに出し、届いた回数で眠気を下げる |
 | `/activity` | `std_msgs/Float32` | `activity_monitor` | `drowsiness_node` | 活動度 0〜1。`/joint_states` が届くたびに出す |
 | `/drowsiness` | `std_msgs/Float32` | `drowsiness_node` | `sleep_expression`、`led_node` | 眠気 0〜1。20 Hz |
@@ -232,6 +236,14 @@ RealSense のカラー画像で試すときは、ROS 2 の公式ノード `reals
 
 ```bash
 ros2 launch arm_control wave_realsense.launch.py k_up:=0.3
+```
+
+ほかで `realsense2_camera` がすでに動いているときは、`camera:=external` を付けます。カメラのノードは起動せず、
+その画像（既定は `/camera/camera/color/image_raw`、`image_topic:=` で変更）を受け取るだけになります。
+その場合、画像の大きさは起動した側の設定で決まります。1枚が 0.5 MB を超えると届くコマ数が落ちるので、手振りノードが警告を出します。
+
+```bash
+ros2 launch arm_control wave_realsense.launch.py camera:=external drowsiness:=false
 ```
 
 この経路は、模擬の画像で手振りノードまで届くことだけを確認していて、RealSense の実物ではまだ動かしていません。

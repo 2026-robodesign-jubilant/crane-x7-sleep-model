@@ -40,6 +40,8 @@ def default_model():
 
 
 DEFAULT_MODEL = default_model()
+# Fast DDS の共有メモリの上限（既定 0.5 MB）。これを超える画像は届くコマ数が落ちる（2026-11-30 実測）。
+LARGE_IMAGE_BYTES = 500_000
 CHANNELS = {'rgb8': (3, False), 'bgr8': (3, True), 'rgba8': (4, False), 'bgra8': (4, True)}
 
 
@@ -254,6 +256,10 @@ class WaveWakeNode:
         except ValueError as error:
             self.node.get_logger().warning(str(error), throttle_duration_sec=5.0)
             return
+        if len(msg.data) > LARGE_IMAGE_BYTES:
+            self.node.get_logger().warning(
+                f'画像が {msg.width}×{msg.height}（{len(msg.data) / 1e6:.2f} MB）です。0.5 MB を超えると届くコマ数が大きく減り、'
+                '手振りを数えにくくなります。カメラの大きさの指定を確認してください', throttle_duration_sec=10.0)
         now = self.node.get_clock().now().nanoseconds
         stamp = msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
         delay_ms = (now - stamp) / 1e6 if stamp > 0 else None

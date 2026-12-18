@@ -22,7 +22,8 @@
 | 眠る（asleep） | 眠気 0.85 以上（約 63 秒） | 睡眠姿勢で静止 | 約 4 秒周期の呼吸 |
 
 手振り（`/wake`）を受け取るたびに眠気が下がり、深く眠っているときは約 2 秒振り続けると起きます。
-手振りはウェブカメラと MediaPipe で検出します（`src/arm_control/launch/wave_webcam.launch.py`）。
+手振りはカメラの画像と MediaPipe で検出します。アーム先端の RealSense は `realsense2_camera` 経由の
+`src/arm_control/launch/wave_realsense.launch.py`（実物では未確認）、ノートPCのカメラは `wave_webcam.launch.py` です。
 LED はマイコン（STM32、別の担当）の PWM で光らせる予定で、PC からシリアルで明るさを送ります（形式は `src/arm_control/LED_SERIAL.md`、実物での確認はまだ）。
 
 ## 構成

@@ -14,6 +14,10 @@
 - 未確認：**RealSense の実物**（この PC につながっていなかった）。大きさの指定 `rgb_camera.color_profile` が効くか、
   コマ数、手振りで起きるか、実機 launch と一緒に動くか。12-14 に USB 2 のケーブルで `realsense2_camera` に画像が届かなかった記録があるので、USB 3 のケーブルで試す。
 - うまくいかないときは `wave_webcam.launch.py device:=8 width:=424 height:=240` に戻せる（12-14 に実物で確認済み）。
+- レビュー後の修正（同日）：`camera:=external` を足した（カメラのノードを起動せず、`image_topic:=` の画像を受け取るだけ。
+  統合先でほかのモジュールが `realsense2_camera` を動かしている場合のため。どのモジュールがカメラを起動するかは未確認）。
+  `width` の既定を `auto` にした（webcam 320・realsense 424）。`fps` はウェブカメラにも渡す。
+  手振りノードは 0.5 MB を超える画像を受け取ると警告を出す。`tests/test_wave_launch.py` で camera ごとの選び方を確かめる。
 
 ## 2026-12-18：arm_control を ROS 2 パッケージに（ブランチ `refactor/arm-control-package`）
 
