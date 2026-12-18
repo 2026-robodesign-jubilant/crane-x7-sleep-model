@@ -1,5 +1,20 @@
 # 引き継ぎ：眠気（内部状態）と活動度の実装
 
+## 2026-12-18：手振りのカメラを realsense2_camera 経由に（ブランチ `feat/wave-realsense-ros`）
+
+- かいとさんの依頼。これまでは RealSense のカラー画像を `webcam_publisher.py` が `/dev/video8` として直接開いていた
+  （番号がつなぎ方で変わり、違う番号を開くと固まる）。
+- `wave_webcam.launch.py` に `camera:=webcam|realsense`（既定は webcam で、今までと同じ動き）と `fps` を足した。
+  `realsense` では `realsense2_camera_node`（名前空間・名前とも `camera`）をカラーだけで起動し、
+  手振りノードの入力を `/camera/camera/color/image_raw`（rgb8）へつなぐ。深度・赤外・点群・IMU は止める。
+- 入口は `wave_realsense.launch.py`（424×240・30 コマ/秒で上を呼ぶだけ）。`package.xml` に `realsense2_camera` を足した。
+- 手振りノードと判定の中身は変えていない（rgb8 はもともと対応）。
+- 確認したこと：ビルド、RealSense なしで起動して `realsense2_camera` が立ち上がること（機器なしの警告を出して待つ）、
+  同じトピックへ模擬の rgb8 画像（424×240）を流すと手振りノードが受け取り `/wave/debug_image` を出すこと。
+- 未確認：**RealSense の実物**（この PC につながっていなかった）。大きさの指定 `rgb_camera.color_profile` が効くか、
+  コマ数、手振りで起きるか、実機 launch と一緒に動くか。12-14 に USB 2 のケーブルで `realsense2_camera` に画像が届かなかった記録があるので、USB 3 のケーブルで試す。
+- うまくいかないときは `wave_webcam.launch.py device:=8 width:=424 height:=240` に戻せる（12-14 に実物で確認済み）。
+
 ## 2026-12-18：arm_control を ROS 2 パッケージに（ブランチ `refactor/arm-control-package`）
 
 - 理由：統合先のワークスペースで、ほかのモジュールと同じ作法（パッケージ名で起動）で扱えるようにする。

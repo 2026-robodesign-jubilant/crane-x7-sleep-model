@@ -227,8 +227,16 @@ venv（`.venv-mediapipe/`）と手のモデル（`models/`）は、起動した�
 見つからないときは、何も起動せずに、無いものと場所を表示して止まります。
 手振りノード（`wave_wake_node.py`）は venv の python で動かすので、`ros2 run` ではなくこの launch から起動します。
 
-RealSense のカラー画像で試すときは、その `/dev/video` の番号を `device:=` に渡します（2026-12-14 の PC では `device:=8`。
-番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります）。大きさは 424×240 になります。
+RealSense のカラー画像で試すときは、ROS 2 の公式ノード `realsense2_camera` 経由の launch を使います（2026-12-18 追加）。
+カラーだけを 424×240・30 コマ/秒で `/camera/camera/color/image_raw` に出し、深度・赤外は止めます。`/dev/video` の番号を調べる必要はありません。
+
+```bash
+ros2 launch arm_control wave_realsense.launch.py k_up:=0.3
+```
+
+この経路は、模擬の画像で手振りノードまで届くことだけを確認していて、RealSense の実物ではまだ動かしていません。
+うまくいかないときは、2026-12-14 に実物で確認済みの、`/dev/video` を直接開く方法に戻せます
+（番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります。両方を同時には使えません）。
 
 ```bash
 ros2 launch arm_control wave_webcam.launch.py device:=8 width:=424 height:=240 k_up:=0.3

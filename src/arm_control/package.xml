@@ -37,6 +37,7 @@
   <exec_depend>rqt_image_view</exec_depend>
   <exec_depend>python_qt_binding</exec_depend>
   <exec_depend>dynamixel_sdk</exec_depend>
+  <exec_depend>realsense2_camera</exec_depend>
   <exec_depend>python3-serial</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
   <exec_depend>python3-numpy</exec_depend>

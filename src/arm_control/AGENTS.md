@@ -38,6 +38,7 @@
   見積もりのままで、RealSense でも外側を覆う大きさだが、実物との照合はまだ。手振りは RealSense のカラー画像を使う（`wave_webcam.launch.py device:=8`。実機と一緒に動かして起こせることを確認）。
 - 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
+  RealSense は `wave_realsense.launch.py`（`realsense2_camera` のカラー画像。2026-12-18 追加、実物では未確認）。
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
   手動launchと実機launchで起動する。
   代わりに `simulation/led_viewer.py`（画面の丸いLED）で見る。Gazebo なしなら `launch/led_demo.launch.py`。
