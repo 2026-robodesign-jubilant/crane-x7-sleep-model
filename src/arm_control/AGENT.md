@@ -141,7 +141,7 @@ ELEGNT論文のキーフレーム再生ベースの表現に対し、**連続的
   Gazebo・グラフでの見え方と、実際のLEDは未確認。
 - 見た目の確認用（2026-12-07、かいとさんが選択肢から「ROSの画面ノード」を選んだ。ブラウザで光り方を書き直す案は、`led_node.py` とずれるおそれがあるので採らない）：
   `simulation/led_viewer.py` が `/led_brightness`・`/sleep_state`・`/drowsiness` を受け取り、丸いLEDを暖色でその明るさに光らせる。下に直近10秒の明るさの帯。
-  手動launch・実機launchで起動（`led_view:=false` で止める）。`simulation/led_demo.launch.py` は眠気ノード（既定 `k_up:=0.1`）・LEDノード・画面だけを domain 87 で起動し、手動launchと同じロックで同時起動を防ぐ。
+  手動launch・実機launchで起動（`led_view:=false` で止める）。`launch/led_demo.launch.py` は眠気ノード（既定 `k_up:=0.1`）・LEDノード・画面だけを domain 87 で起動し、手動launchと同じロックで同時起動を防ぐ。
 
 ### STM32へのシリアル（2026-12-07にかいとさんが選択肢から決定）
 
@@ -180,6 +180,8 @@ ELEGNT論文のキーフレーム再生ベースの表現に対し、**連続的
 このリポジトリ（`2026-robodesign-jubilant/crane-x7-sleep-model`）のルートを colcon ワークスペースとして使います。
 2026-11-16 にチームリポジトリ `2026-robodesign-jubilant/4s_robodesign_Jubilant` から、
 睡眠モデル（`src/arm_control/`）と依存コード（`src/crane_x7_ros/`）を履歴ごと移しました。
+2026-12-18 に `src/arm_control/` を ROS 2 パッケージ `arm_control`（ament_cmake）にしました。launch は `launch/` にまとめ、
+`ros2 launch arm_control <名前>.launch.py` で起動します（これより前の記録にある `./src/arm_control/...launch.py` は古い書き方）。
 2026-12-14 に `src/crane_x7_ros/` を同梱から公式の Git サブモジュールへ変えました（中身は書き換えない。
 統合時に各モジュールが別々の crane_x7_ros を持つと合わせにくいため）。
 `src/crane_x7_description/` は同梱せず、ルートの `crane_x7.repos` で公式から取得します（`THIRD_PARTY.md`）。
@@ -291,9 +293,9 @@ dS/dt = k_up · (1 − α · m) · (1 − S) − k_down · 外部刺激
 
 - `/sleep_state` は `sleep_expression.py`（と実機用）が受け取る。`/wake` を出すノード（手振り検出）は2026-11-16時点ではまだなく、手で `ros2 topic pub` する。
 
-- `simulation/manual_activity.launch.py` はGazebo・MoveIt・活動度・眠気・グラフ・表現ノードを起動する。表現は既定で有効で、`nod:=false` で無効化できる。各ノードはシミュレーション時刻を使用する。
+- `launch/manual_activity.launch.py` はGazebo・MoveIt・活動度・眠気・グラフ・表現ノードを起動する。表現は既定で有効で、`nod:=false` で無効化できる。各ノードはシミュレーション時刻を使用する。
 - 手動launchは `ROS_DOMAIN_ID=87` を設定する。別端末でトピックを確認する場合も同じdomainに合わせる。
-- `simulation/activity_check.launch.py` はheadlessのGazebo・活動度・眠気を起動する。表現ノードは自動起動しない。
+- `launch/activity_check.launch.py` はheadlessのGazebo・活動度・眠気を起動する。表現ノードは自動起動しない。
 
 ## ジェスチャー認識の設計方針（未実装）
 

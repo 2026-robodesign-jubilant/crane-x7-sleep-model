@@ -132,7 +132,7 @@ cd ~/crane-x7-sleep-model
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=88
-ros2 launch ./src/arm_control/hardware_preview.launch.py port:=/dev/ttyUSB0
+ros2 launch arm_control hardware_preview.launch.py port:=/dev/ttyUSB0
 ```
 
 RVizの視点を回し、実物と同じ方向から手首に対するカメラの取り付け位置・向き・張り出しを
@@ -188,7 +188,7 @@ USB の変換器だけは認識されるので、PC からは配線の故障と�
 cd ~/crane-x7-sleep-model
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch ./src/arm_control/hardware_activity.launch.py --show-args
+ros2 launch arm_control hardware_activity.launch.py --show-args
 ```
 
 初回セットアップがまだの場合は本フォルダのREADMEに従ってrosdepとcolcon buildを行います。
@@ -213,7 +213,7 @@ spawnerのロック用ROS_HOMEは`/tmp/crane_x7_hardware_ros`に分け、
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=88
-ros2 launch ./src/arm_control/hardware_activity.launch.py port:=/dev/ttyUSB0 camera_model_confirmed:=true
+ros2 launch arm_control hardware_activity.launch.py port:=/dev/ttyUSB0 camera_model_confirmed:=true
 ```
 
 表現ノードは無効の状態で起動し、待機姿勢への移動も行いません。

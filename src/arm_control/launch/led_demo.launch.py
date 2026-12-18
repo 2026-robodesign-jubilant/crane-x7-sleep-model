@@ -9,6 +9,7 @@ import atexit
 import fcntl
 from pathlib import Path
 
+from ament_index_python.packages import get_package_prefix
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess, LogInfo,
                             SetEnvironmentVariable)
@@ -33,7 +34,8 @@ def generate_launch_description():
             EmitEvent(event=Shutdown(reason='Manual simulation already running')),
         ])
     atexit.register(_session_lock.close)
-    scripts = Path(__file__).resolve().parents[1]
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
     return LaunchDescription([
         DeclareLaunchArgument('k_up', default_value='0.1',
                               description='眠くなる速さ。通常は0.03（約30秒でうとうと）。'),
@@ -49,7 +51,7 @@ def generate_launch_description():
             '--ros-args', '-p', ['k_up:=', LaunchConfiguration('k_up')],
         ], output='screen'),
         ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'led_node.py')], output='screen'),
-        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/led_viewer.py')],
+        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'led_viewer.py')],
                        output='screen'),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(scripts / 'led_serial_node.py'),

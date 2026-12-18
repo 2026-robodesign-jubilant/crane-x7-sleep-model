@@ -2,7 +2,11 @@
 
 関節の活動度から眠気を更新し、CRANE-X7 が下を向いてゆっくり揺れる ROS 2 シミュレーションです。
 旧ワークスペースからチームリポジトリを経て、このリポジトリへ移しました（2026-11-16）。
-自作ノードは Python スクリプトとして起動します。このフォルダ自体はまだ ament パッケージではありません。
+このフォルダは ROS 2 パッケージ `arm_control`（ament_cmake）です。ビルドすると、どのフォルダからでも
+`ros2 launch arm_control <名前>.launch.py` と `ros2 run arm_control <名前>.py` で起動できます。
+ノードは Python スクリプトのままで、launch は `launch/` にあります。
+`colcon build --symlink-install` なら、スクリプトや launch の書き換えはビルドし直さずに反映されます。
+スクリプトや launch を新しく足したときは、スクリプトを `CMakeLists.txt` に書いてビルドし直します。
 
 ## セットアップ
 
@@ -14,7 +18,7 @@ Ubuntu 24.04 / ROS 2 Jazzy と Gazebo、MoveIt 2 を使用します。
 source /opt/ros/jazzy/setup.bash
 git submodule update --init
 vcs import src < crane_x7.repos
-rosdep install --from-paths src/crane_x7_ros src/crane_x7_description --ignore-src -r -y
+rosdep install --from-paths src --ignore-src -r -y
 sudo apt install ros-jazzy-rqt-plot ros-jazzy-gz-ros2-control
 colcon build --symlink-install
 source install/setup.bash
@@ -29,7 +33,7 @@ CRANE-X7 の依存パッケージのうち `src/crane_x7_ros/` は公式の Git 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
+ros2 launch arm_control manual_activity.launch.py
 ```
 
 Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの画面、睡眠表現が起動します。
@@ -57,7 +61,7 @@ LED がなくても、`simulation/led_viewer.py` の画面で丸いLEDがその�
 （眠気ノード・LEDノード・画面だけ。既定の `k_up:=0.1` で約9秒でうとうと、約19秒で眠る）。
 
 ```bash
-ros2 launch ./src/arm_control/simulation/led_demo.launch.py
+ros2 launch arm_control led_demo.launch.py
 ```
 
 起こすときは別端末で `export ROS_DOMAIN_ID=87` のあと `ros2 topic pub -r 2 /wake std_msgs/msg/Empty "{}"` を送ります。
@@ -169,7 +173,7 @@ RVizで箱と実物を照合してから開始してください。
 ```bash
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=88
-ros2 launch ./src/arm_control/hardware_readonly.launch.py port:=/dev/ttyUSB0
+ros2 launch arm_control hardware_readonly.launch.py port:=/dev/ttyUSB0
 # 実機なしで試す場合は末尾に source:=mock を追加
 ```
 
@@ -214,14 +218,18 @@ curl -o models/hand_landmarker.task https://storage.googleapis.com/mediapipe-mod
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 launch ./src/arm_control/wave_webcam.launch.py k_up:=0.3
+source install/setup.bash
+ros2 launch arm_control wave_webcam.launch.py k_up:=0.3
 ```
+
+venv（`.venv-mediapipe/`）と手のモデル（`models/`）は、起動したフォルダとワークスペースのルートから探します。
+別の場所に置いたときは、環境変数 `ARM_CONTROL_ROOT` にその親フォルダを入れるか、`mediapipe_python:=`・`model_path:=` で指定します。
 
 RealSense のカラー画像で試すときは、その `/dev/video` の番号を `device:=` に渡します（2026-12-14 の PC では `device:=8`。
 番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります）。大きさは 424×240 になります。
 
 ```bash
-ros2 launch ./src/arm_control/wave_webcam.launch.py device:=8 width:=424 height:=240 k_up:=0.3
+ros2 launch arm_control wave_webcam.launch.py device:=8 width:=424 height:=240 k_up:=0.3
 ```
 
 実機やシミュレーションの launch と一緒に動かすときは、同じ `ROS_DOMAIN_ID` で `drowsiness:=false` を付けます

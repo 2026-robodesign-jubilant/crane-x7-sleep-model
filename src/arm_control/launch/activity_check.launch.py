@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from crane_x7_description.robot_description_loader import RobotDescriptionLoader
 from launch import LaunchDescription
 from launch.actions import ExecuteProcess
@@ -11,6 +11,8 @@ from launch_ros.actions import Node, SetParameter
 
 
 def generate_launch_description():
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
     gazebo_share = get_package_share_directory('crane_x7_gazebo')
     description_share = get_package_share_directory('crane_x7_description')
     loader = RobotDescriptionLoader()
@@ -40,11 +42,11 @@ def generate_launch_description():
         Node(package='controller_manager', executable='spawner',
              arguments=['crane_x7_gripper_controller']),
         ExecuteProcess(cmd=[
-            '/usr/bin/python3', str(Path(__file__).resolve().parents[1] / 'activity_monitor.py'),
+            '/usr/bin/python3', str(scripts / 'activity_monitor.py'),
             '--ros-args', '-p', 'use_sim_time:=true',
         ], output='screen'),
         ExecuteProcess(cmd=[
-            '/usr/bin/python3', str(Path(__file__).resolve().parents[1] / 'drowsiness_node.py'),
+            '/usr/bin/python3', str(scripts / 'drowsiness_node.py'),
             '--ros-args', '-p', 'use_sim_time:=true',
         ], output='screen'),
     ])

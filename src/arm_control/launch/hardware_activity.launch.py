@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import stat
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription,
                             LogInfo, OpaqueFunction, SetEnvironmentVariable)
@@ -33,9 +33,10 @@ def check_serial_access(context):
 
 
 def generate_launch_description():
-    scripts = Path(__file__).resolve().parent
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
     # 公式の control launch に control_update_rate 引数を足した版（公式は書き換えない）。
-    driver = scripts / 'hardware_control.launch.py'
+    driver = Path(__file__).resolve().parent / 'hardware_control.launch.py'
     moveit = Path(get_package_share_directory('crane_x7_moveit_config')) / 'launch/run_move_group.launch.py'
     hardware_args = {
         'port_name': LaunchConfiguration('port'),
@@ -73,9 +74,9 @@ def generate_launch_description():
             '-p', 'amplitude_deg:=3.0', '-p', 'period:=6.0',
             '-p', ['camera_model_confirmed:=', LaunchConfiguration('camera_model_confirmed')],
         ], output='both'),
-        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/activity_plot.py')],
+        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'activity_plot.py')],
                        condition=IfCondition(LaunchConfiguration('plot')), output='both'),
-        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'simulation/led_viewer.py')],
+        ExecuteProcess(cmd=['/usr/bin/python3', str(scripts / 'led_viewer.py')],
                        condition=IfCondition(LaunchConfiguration('led_view')), output='both'),
         # LED はアームを動かさない。U2D2（アームのポート）は led_serial_node が開かない。
         ExecuteProcess(cmd=[

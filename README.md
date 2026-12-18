@@ -22,19 +22,19 @@
 | 眠る（asleep） | 眠気 0.85 以上（約 63 秒） | 睡眠姿勢で静止 | 約 4 秒周期の呼吸 |
 
 手振り（`/wake`）を受け取るたびに眠気が下がり、深く眠っているときは約 2 秒振り続けると起きます。
-手振りはウェブカメラと MediaPipe で検出します（`src/arm_control/wave_webcam.launch.py`）。
+手振りはウェブカメラと MediaPipe で検出します（`src/arm_control/launch/wave_webcam.launch.py`）。
 LED はマイコン（STM32、別の担当）の PWM で光らせる予定で、PC からシリアルで明るさを送ります（形式は `src/arm_control/LED_SERIAL.md`、実物での確認はまだ）。
 
 ## 構成
 
 | パス | 内容 | ライセンス |
 |---|---|---|
-| `src/arm_control/` | 自作の活動度・眠気・睡眠表現ノード、launch、テスト、資料 | BSD 3-Clause（ルートの `LICENSE`） |
+| `src/arm_control/` | ROS 2 パッケージ `arm_control`。自作の活動度・眠気・睡眠表現ノード、launch、テスト、資料 | BSD 3-Clause（ルートの `LICENSE`） |
 | `src/crane_x7_ros/` | [rt-net/crane_x7_ros](https://github.com/rt-net/crane_x7_ros) の Git サブモジュール（公式のまま。書き換えない） | Apache License 2.0（サブモジュール内の `LICENSE`） |
 | `src/crane_x7_description/` | **同梱しない**。`crane_x7.repos` で [rt-net/crane_x7_description](https://github.com/rt-net/crane_x7_description) を取得 | RT Corporation 非商用使用許諾規約 |
 
 固定コミットと、公式の launch を元にした自作 launch は [src/arm_control/THIRD_PARTY.md](src/arm_control/THIRD_PARTY.md) にあります。
-ほかのモジュールと1つのワークスペースへまとめるときは、`src/arm_control/` だけを持ち込み、`crane_x7_ros` は統合先のものを使えます。
+ほかのモジュールと1つのワークスペースへまとめるときは、パッケージ `arm_control`（`src/arm_control/`）だけを持ち込み、`crane_x7_ros` は統合先のものを使えます。
 
 ## セットアップ
 
@@ -70,7 +70,7 @@ git -C src/crane_x7_description checkout 61865950f741f0d5a35e28eb0a7d2501cac86e7
 依存パッケージを入れてビルドします。
 
 ```bash
-rosdep install --from-paths src/crane_x7_ros src/crane_x7_description --ignore-src -r -y
+rosdep install --from-paths src --ignore-src -r -y
 sudo apt install ros-jazzy-rqt-plot ros-jazzy-gz-ros2-control
 colcon build --symlink-install
 source install/setup.bash
@@ -79,7 +79,7 @@ source install/setup.bash
 ## 起動（シミュレーション）
 
 ```bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
+ros2 launch arm_control manual_activity.launch.py
 ```
 
 Gazebo・RViz・グラフが起動し、約 30 秒でうとうと、約 63 秒で眠ります。眠ったら別の端末で手振りの代わりを送ります。

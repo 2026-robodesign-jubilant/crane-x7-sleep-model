@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from ament_index_python.packages import get_package_prefix
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, EmitEvent, ExecuteProcess,
                             IncludeLaunchDescription, RegisterEventHandler)
@@ -12,7 +13,8 @@ from launch.substitutions import LaunchConfiguration
 
 
 def generate_launch_description():
-    scripts = Path(__file__).resolve().parent
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
     reader = ExecuteProcess(cmd=[
         '/usr/bin/python3', str(scripts / 'readonly_joint_states.py'),
         '--ros-args', '-p', ['source:=', LaunchConfiguration('source')],
@@ -33,6 +35,6 @@ def generate_launch_description():
         ])),
         reader,
         IncludeLaunchDescription(PythonLaunchDescriptionSource(
-            str(scripts / 'hardware_observation.launch.py')),
+            str(Path(__file__).resolve().parent / 'hardware_observation.launch.py')),
             launch_arguments={'joint_states_topic': '/hardware_observation/joint_states'}.items()),
     ])

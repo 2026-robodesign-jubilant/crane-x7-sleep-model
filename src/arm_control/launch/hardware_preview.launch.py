@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from ament_index_python.packages import get_package_share_directory
 from crane_x7_description.robot_description_loader import RobotDescriptionLoader
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo
@@ -13,7 +14,8 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
-    scripts = Path(__file__).resolve().parent
+    launches = Path(__file__).resolve().parent
+    rviz_config = Path(get_package_share_directory('arm_control')) / 'rviz' / 'hardware_preview.rviz'
     loader = RobotDescriptionLoader()
     loader.use_d435 = 'false'
     # Only parse this model for display. No hardware component is instantiated.
@@ -27,7 +29,7 @@ def generate_launch_description():
         LogInfo(msg='READ-ONLY PREVIEW: arm only; the webcam and light at the tip are not drawn. '
                     'No control driver, MoveIt or expression node is started.'),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(
-            str(scripts / 'hardware_readonly.launch.py')),
+            str(launches / 'hardware_readonly.launch.py')),
             launch_arguments={'port': LaunchConfiguration('port'),
                               'source': LaunchConfiguration('source')}.items()),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
@@ -37,7 +39,7 @@ def generate_launch_description():
              remappings=[('/joint_states', '/hardware_observation/joint_states'), *tf_remaps],
              output='both'),
         Node(package='rviz2', executable='rviz2', name='hardware_preview_rviz',
-             arguments=['-d', str(scripts / 'hardware_preview.rviz')],
+             arguments=['-d', str(rviz_config)],
              parameters=[{'use_sim_time': False}], remappings=tf_remaps,
              condition=IfCondition(LaunchConfiguration('rviz')), output='both'),
     ])

@@ -22,7 +22,8 @@
 - `/joint_states` → 活動度 → 眠気 → 表現動作。表現の指令角速度（`/expression_joint_velocity`）を活動度から差し引く。
 - 活動度は眠気の増加を遅くする。眠気ノードは `/wake` を外部刺激として眠気を下げ、`/sleep_state`
   （awake/drowsy/asleep）を配信する（2026-11-16）。表現ノードは `/sleep_state` で動く（drowsyでうとうと、asleepで呼吸。2026-12-07）。書類追従は未実装。
-- このフォルダ自体はまだ ament パッケージではない。Python スクリプトをlaunchから起動している。
+- このフォルダは ROS 2 パッケージ `arm_control`（ament_cmake。2026-12-18）。ノードは Python スクリプトのままで、
+  ビルドで `lib/arm_control` に入ったものを launch（`launch/`）から起動する。スクリプトを足したら `CMakeLists.txt` に書く。
 - 通常の表現ノードはGazebo用の確認を行う。実機用は別の入口
   `hardware_sleep_expression.py` と `hardware_activity.launch.py` を使う。
   `HARDWARE_MOTION.md`を読む。2026-11-30 に実機（RealSense付き）で「待機→揺れ→静止→`/wake` で復帰」を確認し、
@@ -38,7 +39,7 @@
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
 - LED：`led_node.py` が `/sleep_state`・`/drowsiness` から `/led_brightness`（0〜1）を配信する（2026-12-07）。
   手動launchと実機launchで起動する。
-  代わりに `simulation/led_viewer.py`（画面の丸いLED）で見る。Gazebo なしなら `simulation/led_demo.launch.py`。
+  代わりに `simulation/led_viewer.py`（画面の丸いLED）で見る。Gazebo なしなら `launch/led_demo.launch.py`。
   STM32 へは `led_serial_node.py` がシリアルで送る（launch の `led_port:=`）。マイコン側は別の担当なので、このリポジトリでは作らない。
   形式は `LED_SERIAL.md`（マイコン担当とは未合意の案）。
 - ユーザーから「動作指示は送らないで」と指定されている。
@@ -66,7 +67,7 @@ python3 src/arm_control/tests/test_led_serial_node.py
 ```bash
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
+ros2 launch arm_control manual_activity.launch.py
 ```
 
 Gazebo・RViz・グラフが起動し、静止状態から約30秒で眠気がしきい値に達する。

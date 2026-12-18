@@ -1,5 +1,20 @@
 # 引き継ぎ：眠気（内部状態）と活動度の実装
 
+## 2026-12-18：arm_control を ROS 2 パッケージに（ブランチ `refactor/arm-control-package`）
+
+- 理由：統合先のワークスペースで、ほかのモジュールと同じ作法（パッケージ名で起動）で扱えるようにする。
+- 形：ament_cmake。ノードは Python スクリプトのまま `lib/arm_control` へ入れる（import や処理は変えていない）。
+  `ament_python` にしなかったのは、全スクリプトの import と起動部分の書き換えが要り、実機用のコードを実機なしで大きく変えることになるため。
+- launch 10本は `launch/` へ、`hardware_preview.rviz` は `rviz/` へ移した。
+  起動は `ros2 launch arm_control <名前>.launch.py`。これより下の記録にある `./src/arm_control/...launch.py` は古い書き方。
+- launch は今までどおり `/usr/bin/python3` でスクリプトを起動する（場所だけ `lib/arm_control` に変更）。
+- `wave_webcam.launch.py`：venv と手のモデルを、環境変数 `ARM_CONTROL_ROOT`・起動フォルダ・ワークスペースのルートの順に探す。
+  引数 `mediapipe_python:=`・`model_path:=` でも指定できる。
+- 確認したこと：ビルド、単体テスト11本、全 launch の `--show-args`、別フォルダからの `manual_activity.launch.py gazebo_gui:=false`
+  （待機→約30秒で drowsy、終了後に残りなし）、`hardware_readonly.launch.py source:=mock`、`--symlink-install` なしのビルドでの起動。
+- 未確認：実機での `hardware_activity.launch.py`、カメラを使う `wave_webcam.launch.py`、画面を出す launch（Gazebo の画面・LED・グラフ・RViz）。
+- テストは今までどおり `python3 <ファイル>` で実行する（`colcon test` には登録していない）。
+
 ## 2026-12-14：crane_x7_ros を同梱からサブモジュールへ（ブランチ `refactor/crane-x7-ros-submodule`）
 
 - 理由：統合するとき、各モジュールが別々の crane_x7_ros を持っていると合わせにくい（かいとさんがチームで聞いた話）。

@@ -38,7 +38,7 @@ source install/setup.bash
 ```bash
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
+ros2 launch arm_control manual_activity.launch.py
 ```
 
 Gazebo、RViz、活動度・眠気ノード、グラフ、うなずき表現が起動します。眠気が 0.6 に達すると、開始時の姿勢を中心に肩の上下軸が ±5°・4秒周期で動きます。終了するには起動端末で Ctrl+C を押します。
@@ -46,7 +46,7 @@ Gazebo、RViz、活動度・眠気ノード、グラフ、うなずき表現が�
 RViz の MotionPlanning で Planning Group を `arm` にし、Goal State を `home` または `vertical` に変更して Plan & Execute を実行すると、動作に伴う活動度の変化を確認できます。手動操作中にうなずかせない場合は、次のように起動します。
 
 ```bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py nod:=false
+ros2 launch arm_control manual_activity.launch.py nod:=false
 ```
 
 起動ファイルは ROS_DOMAIN_ID=87 を設定します。別端末でトピックを確認する場合は、ROS 環境を読み込み、同じ値を設定してください。
@@ -99,7 +99,7 @@ source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 export ROS_DOMAIN_ID=87
 export GZ_PARTITION=crane_x7_activity_check
-ros2 launch ./src/arm_control/simulation/activity_check.launch.py
+ros2 launch arm_control activity_check.launch.py
 ```
 
 別端末で同じ ROS 環境と ROS_DOMAIN_ID を設定し、以下の検証を1つずつ実行します。検証スクリプトはシミュレーションの関節を動かすため、実行中は RViz から操作しないでください。

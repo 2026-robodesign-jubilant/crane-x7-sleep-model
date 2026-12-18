@@ -16,7 +16,7 @@ Gazebo の関節状態から `activity_monitor.py` で活動度を生成し、
 cd ~/crane-x7-sleep-model
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
+ros2 launch arm_control manual_activity.launch.py
 ```
 
 Gazebo・RViz・活動度ノード・眠気ノード・LEDノード・3本のグラフ（活動度・眠気・LEDの明るさ）・LEDの画面（`led_viewer.py`）を一括起動します。
@@ -78,7 +78,7 @@ Gazebo専用です。MoveItサービスがない場合は動作せず待機し�
 `/sleep_state` が1秒途切れた場合も、他の入力と同じく動作しません。
 
 ```bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py nod_amplitude_deg:=3.0 nod_period:=6.0
+ros2 launch arm_control manual_activity.launch.py nod_amplitude_deg:=3.0 nod_period:=6.0
 ```
 
 手動操作や活動度・眠気だけを検証する場合は `nod:=false` を指定します（起動時の待機位置への移動も無効）。
@@ -198,7 +198,7 @@ source install/setup.bash
 export ROS_DOMAIN_ID=87
 export GZ_PARTITION=crane_x7_activity_check
 export ROS_LOG_DIR=/tmp/crane_x7_activity_ros_logs
-ros2 launch ./src/arm_control/simulation/activity_check.launch.py
+ros2 launch arm_control activity_check.launch.py
 ```
 
 端末2（自動確認。肩のパン関節を +0.3 rad、元の位置へと往復させます）:

@@ -2,13 +2,15 @@
 
 from pathlib import Path
 
+from ament_index_python.packages import get_package_prefix
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo
 from launch.substitutions import LaunchConfiguration
 
 
 def generate_launch_description():
-    scripts = Path(__file__).resolve().parent
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
     # These scripts use absolute topic names, so namespace alone is insufficient.
     remaps = [
         '-r', '__ns:=/hardware_observation',

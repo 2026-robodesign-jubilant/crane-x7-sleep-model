@@ -20,13 +20,13 @@
 この2ファイルは crane_x7_ros（上記コミット）の派生で、RT Corporation の著作権表示を残し、
 Apache License 2.0 が適用されます（ルートの BSD 3-Clause の対象外）。変更点は各ファイルの先頭にも書いています。
 
-`src/arm_control/hardware_control.launch.py`（元：`crane_x7_control/launch/crane_x7_control.launch.py`）:
+`src/arm_control/launch/hardware_control.launch.py`（元：`crane_x7_control/launch/crane_x7_control.launch.py`）:
 `control_update_rate`引数を追加し、controller_managerの周期を起動時に上書き可能にした。
 標準値200 Hzは維持する。実機用`hardware_activity.launch.py`では50 Hzを指定する。
 2026-11-02の実機ログで読み取りが約11〜16 msかかり、200 Hzの5 ms周期を超過していたため。
 コントローラの関節・インターフェースや実機ドライバのC++コードは変更していない。
 
-`src/arm_control/simulation/gazebo_with_table.launch.py`（元：`crane_x7_gazebo/launch/crane_x7_with_table.launch.py`）:
+`src/arm_control/launch/gazebo_with_table.launch.py`（元：`crane_x7_gazebo/launch/crane_x7_with_table.launch.py`）:
 Gazebo のサーバーとGUIを別プロセスとしてlaunchから管理し、シェル経由の起動を廃止。
 どちらかの終了時にlaunch全体を終了し、サーバーが残る問題を修正。
 `gazebo_gui` 引数でGUI表示を切り替え可能にしました。

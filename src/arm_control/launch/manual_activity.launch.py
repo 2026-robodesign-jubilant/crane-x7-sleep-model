@@ -5,6 +5,7 @@ import fcntl
 import os
 from pathlib import Path
 
+from ament_index_python.packages import get_package_prefix
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, EmitEvent, ExecuteProcess, IncludeLaunchDescription,
@@ -35,7 +36,9 @@ def generate_launch_description():
     # Launch may release the temporary module used to load this file. Keep a
     # strong reference to the open descriptor until the launch process exits.
     atexit.register(_session_lock.close)
-    monitor = Path(__file__).resolve().parents[1] / 'activity_monitor.py'
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
+    monitor = scripts / 'activity_monitor.py'
     return LaunchDescription([
         DeclareLaunchArgument('plot', default_value='true'),
         DeclareLaunchArgument('led_view', default_value='true'),
@@ -69,10 +72,10 @@ def generate_launch_description():
             '--ros-args', '-p', 'use_sim_time:=true',
         ], output='screen'),
         ExecuteProcess(cmd=[
-            '/usr/bin/python3', str(Path(__file__).resolve().parent / 'activity_plot.py'),
+            '/usr/bin/python3', str(scripts / 'activity_plot.py'),
         ], condition=IfCondition(LaunchConfiguration('plot')), output='screen'),
         ExecuteProcess(cmd=[
-            '/usr/bin/python3', str(Path(__file__).resolve().parent / 'led_viewer.py'),
+            '/usr/bin/python3', str(scripts / 'led_viewer.py'),
         ], condition=IfCondition(LaunchConfiguration('led_view')), output='screen'),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(monitor.with_name('led_serial_node.py')),
@@ -80,7 +83,7 @@ def generate_launch_description():
         ], condition=IfCondition(PythonExpression(
             ["'", LaunchConfiguration('led_port'), "' != ''"])), output='screen'),
         ExecuteProcess(cmd=[
-            '/usr/bin/python3', str(Path(__file__).resolve().parent / 'tip_scene.py'),
+            '/usr/bin/python3', str(scripts / 'tip_scene.py'),
             '--ros-args', '-p', 'use_sim_time:=true',
         ], condition=IfCondition(LaunchConfiguration('tip_model')), output='screen'),
         ExecuteProcess(cmd=[

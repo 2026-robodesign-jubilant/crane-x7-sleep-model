@@ -11,19 +11,37 @@ ROS_DOMAIN_ID は起動した端末の設定をそのまま使う。
 2つにしない）。RealSense のカラー画像は device:=8 など（番号は機器のつなぎ方で変わる）。幅は 424 になる。
 """
 
+import os
 from pathlib import Path
 
+from ament_index_python.packages import get_package_prefix
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 
-REPO = Path(__file__).resolve().parents[2]
-VENV_PYTHON = REPO / '.venv-mediapipe' / 'bin' / 'python'
+
+
+def find_in_workspace(relative):
+    """ワークスペースのルートにある venv やモデルを探す。
+
+    ビルド後はこの launch が install/ の下に入るので、自分の場所からは決められない。
+    環境変数 ARM_CONTROL_ROOT、起動したフォルダ、--symlink-install の元フォルダ、install/ の親の順に探す。
+    """
+    here = Path(__file__).resolve()
+    roots = [Path(os.environ['ARM_CONTROL_ROOT'])] if os.environ.get('ARM_CONTROL_ROOT') else []
+    roots += [Path.cwd(), *here.parents[2:6]]
+    for root in roots:
+        if (root / relative).exists():
+            return root / relative
+    return roots[0] / relative
 
 
 def generate_launch_description():
-    scripts = Path(__file__).resolve().parent
+    # ビルドで lib/arm_control に入ったスクリプトを起動する。
+    scripts = Path(get_package_prefix('arm_control')) / 'lib' / 'arm_control'
+    venv_python = find_in_workspace('.venv-mediapipe/bin/python')
+    model = find_in_workspace('models/hand_landmarker.task')
     return LaunchDescription([
         DeclareLaunchArgument('device', default_value='0', description='/dev/videoN の N'),
         DeclareLaunchArgument('width', default_value='320',
@@ -34,7 +52,11 @@ def generate_launch_description():
         DeclareLaunchArgument('view', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('drowsiness', default_value='true', choices=['true', 'false'],
                               description='眠気ノードも起動する。実機・シミュレーションの launch と一緒に使うときは false。'),
-        LogInfo(msg=f'MediaPipe の Python: {VENV_PYTHON}'),
+        DeclareLaunchArgument('mediapipe_python', default_value=str(venv_python),
+                              description='MediaPipe を入れた venv の python'),
+        DeclareLaunchArgument('model_path', default_value=str(model),
+                              description='手のモデル hand_landmarker.task の場所'),
+        LogInfo(msg=['MediaPipe の Python: ', LaunchConfiguration('mediapipe_python')]),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(scripts / 'webcam_publisher.py'), '--ros-args',
             '-r', '__ns:=/webcam', '-p', ['device:=', LaunchConfiguration('device')],
@@ -42,8 +64,8 @@ def generate_launch_description():
             '-p', ['height:=', LaunchConfiguration('height')],
         ], output='screen'),
         ExecuteProcess(cmd=[
-            str(VENV_PYTHON), str(scripts / 'wave_wake_node.py'), '--ros-args',
-            '-r', 'image:=/webcam/image_raw',
+            LaunchConfiguration('mediapipe_python'), str(scripts / 'wave_wake_node.py'), '--ros-args',
+            '-r', 'image:=/webcam/image_raw', '-p', ['model_path:=', LaunchConfiguration('model_path')],
         ], output='screen'),
         ExecuteProcess(cmd=[
             '/usr/bin/python3', str(scripts / 'drowsiness_node.py'), '--ros-args',
