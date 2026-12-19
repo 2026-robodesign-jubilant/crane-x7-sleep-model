@@ -44,7 +44,7 @@ Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの�
 手首を逆向きに動かして先端を下向きに保ちます。
 約63秒で0.85に達して `asleep` になると、うとうとの1回を終えて、肩をゆっくり2°上下させて呼吸します（LEDも呼吸に合わせて明暗）。
 別端末から `ros2 topic pub -r 2 /wake std_msgs/msg/Empty "{}"` を数秒送ると、眠気が0.4未満で `awake` に戻り、元の姿勢へ戻ります。
-実機と同じ先端の箱（RealSense・ライト・指）も MoveIt に入り、RViz に表示されます（Gazebo の画面には出ません。`tip_model:=false` で外せます）。
+実機と同じ先端の箱（板・RealSense・ライト）も MoveIt に入り、RViz に表示されます（Gazebo の画面には出ません。`tip_model:=false` で外せます）。
 `nod:=false` で表現を無効化できます。終了は起動端末で Ctrl+C を押します。
 実機用ドライバは起動しません。現在の表現ノードはGazebo専用です。
 

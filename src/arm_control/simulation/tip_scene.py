@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""シミュレーションの MoveIt にも、実機と同じ先端の箱（RealSense・ライト・指）を登録する。
+"""シミュレーションの MoveIt にも、実機と同じ先端の箱（板・RealSense・ライト）を登録する。
 
 箱は RViz の MotionPlanning 表示に出る（Gazebo の画面には出ない）。登録できたら終了する。
 """
