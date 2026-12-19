@@ -34,8 +34,8 @@
   （RealSense とライトを結ぶ向きは先端の x。手先を90°回す案は板の突起が腕に当たり、真下向きは机に近すぎた）。
   同日、実機で「待機→うとうと→呼吸→RealSense の手振りで復帰」まで通った（15°前向きの版、`wave_webcam.launch.py drowsiness:=false` を併用）。
   うとうと中は手振りを数えない（かいとさんは数えたい意向。未着手）。軽く触れると全モーターとの通信が切れるコードがあり、未特定。
-  同日、カメラは結局 RealSense に戻った（先端は RealSense＋ライト、板は `CRANE-X7_D435_Lightmount`）。箱はウェブカメラ用の
-  見積もりのままで、RealSense でも外側を覆う大きさだが、実物との照合はまだ。手振りは RealSense のカラー画像を使う（`wave_webcam.launch.py device:=8`。実機と一緒に動かして起こせることを確認）。
+  同日、カメラは結局 RealSense に戻った（先端は RealSense＋ライト、板は `CRANE-X7_D435_Lightmount`）。2026-12-19 に、箱を板（STL）と RealSense（公式の取り付け位置）の
+  実寸へ直した（RealSense が −x・ライトが +x。ライトは蝶番の範囲を全部覆う。指と板の前後は見積もりのまま）。実物との照合はまだ。手振りは RealSense のカラー画像を使う（`wave_webcam.launch.py device:=8`。実機と一緒に動かして起こせることを確認）。
 - 手振り：`wave_detector.py`（切り返し回数）、`wave_wake_node.py`（MediaPipe、`.venv-mediapipe` で動かす）、
   `webcam_publisher.py`、`wave_webcam.launch.py`。深度の条件は使わない（2026-11-30）。
   RealSense は `wave_realsense.launch.py`（`realsense2_camera` のカラー画像。2026-12-18 追加、実物では未確認）。

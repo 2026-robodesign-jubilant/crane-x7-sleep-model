@@ -215,11 +215,12 @@ class HardwareTrajectoryTest(unittest.TestCase):
             for i, c in enumerate((pose.position.x, pose.position.y, pose.position.z)):
                 low[i] = min(low[i], c - shape.dimensions[i] / 2)
                 high[i] = max(high[i], c + shape.dimensions[i] / 2)
-        # RealSense とライトを結ぶ向きは x（全長 27 cm を覆う。左右どちらがカメラでもよいよう対称）。
-        self.assertLessEqual(low[0], -0.135)
-        self.assertGreaterEqual(high[0], 0.135)
-        self.assertAlmostEqual(low[0], -high[0])
-        self.assertLessEqual(low[1], -0.08)      # RealSense の幅と USB プラグが横へ出る分
+        # RealSense とライトを結ぶ向きは x。−x 側は RealSense（本体の外側の面が 57 mm）、
+        # +x 側はライト（蝶番 37.5 mm から腕とライトで約 10 cm）。
+        self.assertLessEqual(low[0], -0.067)
+        self.assertGreater(low[0], -0.10)        # RealSense 側は実寸に近い（以前は 15 cm）
+        self.assertGreaterEqual(high[0], 0.14)
+        self.assertLessEqual(low[1], -0.08)      # RealSense の長さと USB プラグが横へ出る分
         self.assertGreaterEqual(high[1], 0.08)
         self.assertGreaterEqual(high[2], 0.12)   # 板から指先まで約10 cm＋余裕
 
