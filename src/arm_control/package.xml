@@ -45,6 +45,9 @@
   <exec_depend>crane_x7_description</exec_depend>
   <exec_depend>crane_x7_gazebo</exec_depend>
   <exec_depend>crane_x7_moveit_config</exec_depend>
+  <!-- sleep_motion_server.py（BT のスキル版）が使う SkillServer -->
+  <exec_depend>manipulator_bt_py</exec_depend>
+  <exec_depend>manipulator_bt_msgs</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-pytest</test_depend>

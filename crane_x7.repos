@@ -5,3 +5,8 @@ repositories:
     type: git
     url: https://github.com/rt-net/crane_x7_description.git
     version: 61865950f741f0d5a35e28eb0a7d2501cac86e7b
+  # sleep_motion_server.py（BT のスキル版）が使う SkillServer（manipulator_bt_py）。チームでは team.repos が取り込む
+  manipulator_BehaviorTreeController:
+    type: git
+    url: https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController.git
+    version: 1958ab6b6389ac1d6471ef84d09f632422bb6b28
