@@ -159,6 +159,43 @@ ros2 launch arm_control led_demo.launch.py
 - 実機の観測だけの launch（`hardware_observation.launch.py`）は、トピックを `/hardware_observation/...` の下へ分けます。
   本番で動いているトピックとは混ざりません。
 
+## チームの BT から使う（sleep_motion）
+
+チームの BT（[manipulator_BehaviorTreeController](https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController) の `bt_executor`）からは、
+睡眠表現をスキル `sleep_motion` として呼びます（`sleep_motion_server.py`）。動作の中身は `hardware_sleep_expression.py` と同じで、
+違うのは **BT に呼ばれている間だけ動く** ことです（`/sleep_state` の変化だけでは動きません）。
+
+| | |
+|---|---|
+| 木からの呼び方 | `<RunSkill action_name="sleep_motion"/>`（アームを使うので `resource` は既定の `arm`） |
+| 呼ばれたとき `awake` | 何もせずに成功 |
+| `drowsy`・`asleep` | そのときの姿勢を覚えて頭を下げ、うとうと・呼吸をする（元と同じ） |
+| 成功 | `/sleep_state` が `awake` に戻り、覚えた姿勢へ戻り終えた |
+| 失敗 | 計画・衝突確認・軌道の実行に失敗した、入力（`/joint_states`・`/drowsiness`・`/sleep_state`）が `input_timeout`（3 秒）より長く途切れた、開始の条件（`~/enable` と同じ確認）がそろわない |
+| 取り消し | 送っている `FollowJointTrajectory` の goal を取り消して、その場で止まる（元の姿勢へは戻らない） |
+
+`launch/sleep_model.launch.py` は、チームの launch（ロボット・MoveIt・D435 を起動する）と一緒に使う入口です。
+アームを動かさない `activity_monitor`・`drowsiness_node`・`led_node`（`led_port:=` があれば `led_serial_node`）と、
+手振り（`wave_webcam.launch.py` を `camera:=external image_topic:=/camera/color/image_raw` で）、`sleep_motion_server.py` を起動します。
+ロボット・Gazebo・`sleep_expression`・`hardware_sleep_expression` は起動しません。
+
+```bash
+# 実機（チームの robot.launch.py を起動したあと）
+ros2 launch arm_control sleep_model.launch.py camera_model_confirmed:=true
+# スキルを 1 つだけ試す（Ctrl-C で取り消せる）
+ros2 action send_goal /sleep_motion manipulator_bt_msgs/action/RunSkill "{}" --feedback
+```
+
+- `sleep_motion_server.py` と、`sleep_expression.py`・`hardware_sleep_expression.py`（`manual_activity.launch.py`・`hardware_activity.launch.py`）を
+  **同時に起動しない** でください（同じアームへ軌道を送ります）。`sleep_motion_server` の `~/enable` は受け付けません
+- move_group が動いている必要があります（`/plan_kinematic_path`・`/check_state_validity`・`/apply_planning_scene` を使う）
+- `add_floor`・`add_tip_boxes`（既定 true）で、床と先端の箱を MoveIt の計画の場面に足します。move_group はほかのスキルと共有なので、
+  床が紙に押し付ける動きなどを妨げるときは `add_floor:=false` にします
+- チームの URDF は D435 を持つ（`use_d435:=true`）ので、`camera_link` が先端の箱の中に入り、どの姿勢も「衝突している」になります。
+  `sleep_model.launch.py` は `extra_touch_links:=[camera_link]` を既定にして、箱と `camera_link` の重なりを許しています（ノードの既定は空）
+- モックの腕で試すときは `wave:=false hardware_plugin:=mock_components/GenericSystem camera_model_confirmed:=true`
+- 単体で開発するときは、`crane_x7.repos` で `manipulator_BehaviorTreeController`（`manipulator_bt_py`）も取り込みます
+
 ## 実機の角度・活動度・眠気を観測する
 
 `crane_x7_ros`で実機の睡眠表現を動かす準備と操作は
