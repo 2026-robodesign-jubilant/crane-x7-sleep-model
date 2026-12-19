@@ -165,9 +165,9 @@ def connect_from_measured(current, center, bounds, blend, make_points):
 class HardwareSleepExpression(SleepExpression):
     HARDWARE_PLUGIN = 'crane_x7_hardware/CraneX7Hardware'
 
-    def __init__(self):
+    def __init__(self, node_name='sleep_expression'):
         self.enabled = False
-        super().__init__()
+        super().__init__(node_name)
         self.declare_parameter('camera_model_confirmed', False,
                                ParameterDescriptor(read_only=True))
         self.declare_parameter('floor_top', -0.01, ParameterDescriptor(read_only=True))

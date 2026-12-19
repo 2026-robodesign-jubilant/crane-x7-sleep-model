@@ -162,8 +162,8 @@ def follow_with_wrist(points, center, bounds):
 
 
 class SleepExpression(DrowsinessExpression):
-    def __init__(self):
-        super().__init__(node_name='sleep_expression', amplitude_deg=3.0, period=6.0)
+    def __init__(self, node_name='sleep_expression'):
+        super().__init__(node_name=node_name, amplitude_deg=3.0, period=6.0)
         from rcl_interfaces.msg import ParameterDescriptor
         for name, value in [('velocity_scaling', 0.2), ('acceleration_scaling', 0.1)]:
             self.declare_parameter(name, value, ParameterDescriptor(read_only=True))
