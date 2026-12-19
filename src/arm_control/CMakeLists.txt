@@ -15,6 +15,7 @@ install(PROGRAMS
   ping_dynamixel.py
   readonly_joint_states.py
   sleep_expression.py
+  sleep_motion_server.py
   webcam_publisher.py
   simulation/activity_plot.py
   simulation/led_viewer.py
