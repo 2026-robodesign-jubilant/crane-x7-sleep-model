@@ -18,7 +18,7 @@ from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, bre
                               sleep_cycle)
 
 
-# 先端の取り付け物（板・RealSense・ライト）と大きい指を、箱で表す。
+# 先端の取り付け物（板・RealSense・ライト）を、箱で表す。
 # 座標は crane_x7_gripper_base_link（z が指先の向き）。RealSense とライトを結ぶ向きは x で、
 # RealSense が −x 側、ライトが +x 側（実機の RViz と実物の見比べ、2026-12-14）。
 # 2026-12-19 に、板（CRANE-X7_D435_LightmountA の STL）と RealSense D435（公式 URDF の取り付け位置）の
@@ -27,12 +27,12 @@ from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, bre
 #   RealSense 本体は x −57〜−32 mm・z 9〜34 mm、長さ 90 mm が y の向き。USB プラグが横へ出る分で y は片側 8 cm。
 #   ライト    蝶番（x 37.5 mm）から腕 4 cm＋ライト 6 cm、幅 4 cm。蝶番の角度が決まっていないので、
 #             まっすぐ外〜前（指先側）へ倒した範囲を全部覆う。後ろ（肘の側）へ倒した形は入っていない。
-#   指        実測がなく、見積もりのまま（板から指先まで約 10 cm ＋余裕）。
+#   グリッパーと指は箱にせず、公式モデル（URDF）の形のまま判定する（2026-12-19、かいとさんの判断。
+#   11月の実機確認も同じ指・公式モデルだけで動いている）。
 # ケーブルは入っていない。箱ごとに（中心 xyz、大きさ xyz）[m]。
 TIP_LINK = 'crane_x7_gripper_base_link'
 TIP_BOXES = (
     ((0.0, 0.0, 0.006), (0.09, 0.07, 0.012)),      # 手首とグリッパーの間の板（輪と蝶番の脚）
-    ((0.0, 0.0, 0.066), (0.08, 0.16, 0.108)),      # グリッパーと指（標準より大きい青い指）
     ((-0.045, 0.0, 0.025), (0.05, 0.16, 0.05)),    # −x 側：RealSense と板の頭
     ((0.095, 0.0, 0.055), (0.11, 0.06, 0.13)),     # +x 側：ライトと蝶番の腕
 )
