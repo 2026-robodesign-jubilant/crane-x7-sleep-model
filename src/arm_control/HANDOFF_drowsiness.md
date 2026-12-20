@@ -1,5 +1,21 @@
 # 引き継ぎ：眠気（内部状態）と活動度の実装
 
+## 2026-12-21：本番デモ用に、実機で確認済みの版を固定（ブランチ `feat/demo-quickstart`）
+
+- かいとさん「本番のデモで実機を動かすときにすぐに動かせるようにしておきたい。実機動作確認済みのプログラムで」。
+- 実機でひと回りと RealSense の手振りが通ったのは 12-14 14:44 起動の版（`aae6601`）。それより後の変更は実機未確認なので、
+  その版にタグ `demo-verified-1214` を付け、`~/crane-x7-sleep-model-demo` へ worktree で取り出してビルドした（エージェントの判断）。
+  `crane_x7_description` はコピー、`.venv-mediapipe`・`models` はこのリポジトリへのリンク。
+- ルートの `demo.sh`（`arm`・`wave`・`start`・`wake`・`led`・`state`・`pause`）と手順 `DEMO.md` を追加。ROS の読み込みと `ROS_DOMAIN_ID=88` を
+  中でそろえ、二重起動・ポートなし・ping が 8/8 でない・RealSense の番号違い・USB 2 を、起動前に止める。
+  `arm` は `camera_model_confirmed:=true` を付ける。`start` は awake まで `/wake` を送ってから開始サービスを呼ぶ。
+- 確認：取り出したフォルダでビルド、tests 93件と simulation のテスト、2つの launch の `--show-args`、venv の読み込み。
+  `demo.sh` は機器なしで起動前に止まること、domain 143 で眠気ノード（`k_up:=0.3`）とダミーの開始サービスを相手に
+  `start`（asleep → awake → 呼び出し）・`pause`・`wake` が動くこと。
+- 未確認：実機・RealSense をつないだ `demo.sh arm`・`wave`（PC につながっていなかった）。RealSense の番号と USB の速さの判定は実物で試していない。
+  12-14 のあとの `apt upgrade` 後のビルドでの実機動作。本番前に通しで試す必要がある。
+- 触れると通信が切れるコードは未解決のまま。
+
 ## 2026-12-19：先端の箱を実寸へ（ブランチ `fix/tip-box-real-size`）
 
 - かいとさん「衝突判定の範囲のやつ大きさをもっと正確にしたい」。選択肢から：ライトの蝶番は「まだ動かす／わからない」、指と板は「今は測れない」。

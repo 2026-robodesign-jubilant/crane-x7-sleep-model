@@ -44,6 +44,8 @@
   代わりに `simulation/led_viewer.py`（画面の丸いLED）で見る。Gazebo なしなら `launch/led_demo.launch.py`。
   STM32 へは `led_serial_node.py` がシリアルで送る（launch の `led_port:=`）。マイコン側は別の担当なので、このリポジトリでは作らない。
   形式は `LED_SERIAL.md`（マイコン担当とは未合意の案）。
+- 本番デモは、実機で確認済みの版（タグ `demo-verified-1214`、`~/crane-x7-sleep-model-demo` に取り出し済み）をルートの `demo.sh` で起動する
+  （手順は `DEMO.md`。2026-12-21）。デモ用に直したい変更は、実機で確認してからタグを付け直す。
 - ユーザーから「動作指示は送らないで」と指定されている。
   エージェントは読み取り・ローカル修正/テストを行い、実機の起動/再起動や動作指令は送らない。
 
