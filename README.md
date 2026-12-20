@@ -1,7 +1,7 @@
 # crane-x7-sleep-model
 
 眠気を持つマニピュレータ。CRANE-X7 が時間とともにうとうとし、手を振ると起きる ROS 2（Jazzy）の睡眠モデルです。
-授業「ロボットデザイン」のチーム Jubilant の一部として開発しています。
+授業「ロボット設計製作論」（2026 年度）のチーム Jubilant の一部として開発しています。
 
 設計の軸は「状態 → パラメータ → 動作」です。関節の動きから活動度を求め、連続的な眠気を更新し、
 眠気から決めた状態（起きている・うとうと・眠る）に応じて表現動作を生成します。
@@ -24,7 +24,20 @@
 手振り（`/wake`）を受け取るたびに眠気が下がり、深く眠っているときは約 2 秒振り続けると起きます。
 手振りはカメラの画像と MediaPipe で検出します。アーム先端の RealSense は `realsense2_camera` 経由の
 `src/arm_control/launch/wave_realsense.launch.py`（実物では未確認）、ノートPCのカメラは `wave_webcam.launch.py` です。
-LED はマイコン（STM32、別の担当）の PWM で光らせる予定で、PC からシリアルで明るさを送ります（形式は `src/arm_control/LED_SERIAL.md`、実物での確認はまだ）。
+LED はマイコン（STM32。プログラムは [micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)）の PWM で光らせ、PC からシリアルで明るさを送ります
+（形式は `src/arm_control/LED_SERIAL.md`。2026-12-07 に、マイコンの実物で光り方を確認）。
+
+## いまの状態（2026-12-20）
+
+| できること | 確かめた範囲 |
+|---|---|
+| 眠気の計算と、うとうと → 眠る → 手振りの代わり（`/wake`）で起きる | シミュレーション（Gazebo）で動く（下の「起動（シミュレーション）」） |
+| 実機の睡眠表現 | 2026-11-30 に実機で「待機 → 揺れ → 静止 → `/wake` で復帰」を確認（3 回再現）。そのあと先端に付けるものを変えており、変えたあとの構成での実機動作はまだ（[src/arm_control/README.md](src/arm_control/README.md)） |
+| チームの BT から呼ぶスキル `sleep_motion` | 2026-12-19 に追加。チームの木で、ロボット無しの模擬で「眠る → 起こす」「眠気モーションの途中で紙を置く」が通った（[robodesign2026_jubilant の評価の記録](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant/blob/main/docs/integration/full_flow_evaluation.md)） |
+| LED の明るさをマイコンへ送る | 2026-12-07 にマイコンの実物で確認。チームの launch（`full.launch.py`）では、まだ有効にしていない |
+
+関連するリポジトリ：チーム全体の動かし方は [robodesign2026_jubilant](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant)、
+ライトの回路とマイコンは [micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)、先端の固定パーツは [hardware](https://github.com/2026-robodesign-jubilant/hardware)。
 
 ## 構成
 
