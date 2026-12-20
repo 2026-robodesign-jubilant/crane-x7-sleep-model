@@ -1,7 +1,17 @@
 # crane-x7-sleep-model
 
 眠気を持つマニピュレータ。CRANE-X7 が時間とともにうとうとし、手を振ると起きる ROS 2（Jazzy）の睡眠モデルです。
-授業「ロボットデザイン」のチーム Jubilant の一部として開発しています。
+授業「ロボット設計製作論」（2026 年度）のチーム Jubilant の一部として開発しています。
+
+> **チームの統合で使っている最新版は、ブランチ [`feat/wave-realsense-ros`](https://github.com/2026-robodesign-jubilant/crane-x7-sleep-model/tree/feat/wave-realsense-ros) にあります（2026-12-20 時点）。**
+> この `main` は 2026-12-14 時点の内容で、次のものは入っていません。
+>
+> - チームの BT から呼ぶスキル `sleep_motion` と、チーム用の launch（`sleep_model.launch.py`）
+> - ROS 2 パッケージ `arm_control` としてのビルド（`ros2 launch arm_control ...` で起動できる）
+> - アーム先端の RealSense で手振りを検出する launch（`wave_realsense.launch.py`）
+> - `crane_x7_ros` を、同梱からサブモジュールに変更
+>
+> ブランチが `main` に入ったら、この注意書きは消します。
 
 設計の軸は「状態 → パラメータ → 動作」です。関節の動きから活動度を求め、連続的な眠気を更新し、
 眠気から決めた状態（起きている・うとうと・眠る）に応じて表現動作を生成します。
