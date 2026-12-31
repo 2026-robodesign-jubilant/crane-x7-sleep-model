@@ -23,7 +23,7 @@ from sleep_expression import (BREATH_EXHALE, BREATH_INHALE, SleepExpression, bre
 # 最初は y と見積もっていたが、実機の RViz と実物を見比べて90°違うと分かり、x に直した（手先の回転0°で、
 # 実物は RealSense が手の上・ライトが下にある）。x は左右対称にして、どちらがカメラ側でも同じにする。
 # 大きさはウェブカメラ（全長 27 cm）のときの見積もりで、RealSense に戻ったあとも外側を覆う。
-# 前（指先側）は、板から指先まで約 10 cm（かいとさんの実測）に余裕を足して 12 cm、
+# 前（指先側）は、板から指先まで約 10 cm（実測）に余裕を足して 12 cm、
 # 幅は RealSense の USB プラグが横へ出る分を含めて片側 8 cm。箱ごとに（中心 xyz、大きさ xyz）[m]。
 TIP_LINK = 'crane_x7_gripper_base_link'
 TIP_BOXES = (
