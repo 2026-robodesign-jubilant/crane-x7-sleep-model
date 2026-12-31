@@ -21,7 +21,7 @@ sudo apt install ros-jazzy-dynamixel-sdk
 cd ~/crane-x7-sleep-model
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=88
-ros2 launch ./src/arm_control/hardware_readonly.launch.py source:=mock
+ros2 launch arm_control hardware_readonly.launch.py source:=mock
 ```
 
 `MOCK`と明示して、角度・活動度・眠気を端末に1秒ごとに表示します。
@@ -53,7 +53,7 @@ ls -l /dev/ttyUSB*
 cd ~/crane-x7-sleep-model
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=88
-ros2 launch ./src/arm_control/hardware_readonly.launch.py port:=/dev/ttyUSB0
+ros2 launch arm_control hardware_readonly.launch.py port:=/dev/ttyUSB0
 ```
 
 ポート名が異なる場合は置き換えます。必要なら`baudrate:=3000000 rate:=10.0`も指定できます。
@@ -107,7 +107,7 @@ ros2 topic echo /hardware_observation/drowsiness
 
 実機から `/joint_states` がすでに配信されている環境で使います。
 まだ配信されていない場合はここで止め、実機担当者とドライバの起動方法を確認してください。
-同梱の実機ドライバは `on_activate()` で現在位置を書き込み、トルクを有効にします。
+`crane_x7_ros` の実機ドライバは `on_activate()` で現在位置を書き込み、トルクを有効にします。
 通常の実機launchやdemoを「情報を読むだけ」のつもりで起動しないでください。
 この確認用launchは、別プロセスによる動作を止めるものではありません。
 
@@ -132,7 +132,7 @@ publisherが実機の配信元であり、Gazebo・mock・joint_state_publisher�
 ## 2. 観測ノードだけ起動する（端末1）
 
 ```bash
-ros2 launch ./src/arm_control/hardware_observation.launch.py
+ros2 launch arm_control hardware_observation.launch.py
 ```
 
 関節トピック名が異なる場合は `joint_states_topic:=/robot/joint_states` のように指定できます。

@@ -1,5 +1,63 @@
 # 引き継ぎ：眠気（内部状態）と活動度の実装
 
+## 2026-12-31：後輩向けの README 整備と `feat/wave-realsense-ros` の `main` 統合（ブランチ `docs/handover-readme`）
+
+- 2026-12-14 の方針どおり、コード・リポジトリは分けず、後輩が機能単位で再利用しやすいようドキュメントを整備した。
+- `feat/wave-realsense-ros`（`crane_x7_ros` サブモジュール化、`arm_control` パッケージ化、`wave_realsense.launch.py`、`sleep_motion` スキルと `sleep_model.launch.py`）を `main` へ統合する前提で、ルートの `README.md` からブランチ注意書きを削除した。
+- ルートの `README.md` に「機能ごとの使い方と単体での起動方法」（1. 眠気モデル／2. 手振り検出／3. LED 表現／4. 睡眠表現）と主な資料への案内を追加し、`asleep` の動き（呼吸モーション）や実機確認状況の記載を現行実装へ合わせた。
+- `src/arm_control/README.md` に全 12 本の launch ファイル一覧とルート README への導線を追加し、LED 実物確認済み・`sleep_model.launch.py` 追加済みに合わせて古い記述を更新した。
+- 資料のみの変更（コード・launch の変更なし）。
+
+## 2026-12-18：手振りのカメラを realsense2_camera 経由に（ブランチ `feat/wave-realsense-ros`）
+
+- かいとさんの依頼。これまでは RealSense のカラー画像を `webcam_publisher.py` が `/dev/video8` として直接開いていた
+  （番号がつなぎ方で変わり、違う番号を開くと固まる）。
+- `wave_webcam.launch.py` に `camera:=webcam|realsense`（既定は webcam で、今までと同じ動き）と `fps` を足した。
+  `realsense` では `realsense2_camera_node`（名前空間・名前とも `camera`）をカラーだけで起動し、
+  手振りノードの入力を `/camera/camera/color/image_raw`（rgb8）へつなぐ。深度・赤外・点群・IMU は止める。
+- 入口は `wave_realsense.launch.py`（424×240・30 コマ/秒で上を呼ぶだけ）。`package.xml` に `realsense2_camera` を足した。
+- 手振りノードと判定の中身は変えていない（rgb8 はもともと対応）。
+- 確認したこと：ビルド、RealSense なしで起動して `realsense2_camera` が立ち上がること（機器なしの警告を出して待つ）、
+  同じトピックへ模擬の rgb8 画像（424×240）を流すと手振りノードが受け取り `/wave/debug_image` を出すこと。
+- 未確認：**RealSense の実物**（この PC につながっていなかった）。大きさの指定 `rgb_camera.color_profile` が効くか、
+  コマ数、手振りで起きるか、実機 launch と一緒に動くか。12-14 に USB 2 のケーブルで `realsense2_camera` に画像が届かなかった記録があるので、USB 3 のケーブルで試す。
+- うまくいかないときは `wave_webcam.launch.py device:=8 width:=424 height:=240` に戻せる（12-14 に実物で確認済み）。
+- レビュー後の修正（同日）：`camera:=external` を足した（カメラのノードを起動せず、`image_topic:=` の画像を受け取るだけ。
+  統合先でほかのモジュールが `realsense2_camera` を動かしている場合のため。どのモジュールがカメラを起動するかは未確認）。
+  `width` の既定を `auto` にした（webcam 320・realsense 424）。`fps` はウェブカメラにも渡す。
+  手振りノードは 0.5 MB を超える画像を受け取ると警告を出す。`tests/test_wave_launch.py` で camera ごとの選び方を確かめる。
+
+## 2026-12-18：arm_control を ROS 2 パッケージに（ブランチ `refactor/arm-control-package`）
+
+- 理由：統合先のワークスペースで、ほかのモジュールと同じ作法（パッケージ名で起動）で扱えるようにする。
+- 形：ament_cmake。ノードは Python スクリプトのまま `lib/arm_control` へ入れる（import や処理は変えていない）。
+  `ament_python` にしなかったのは、全スクリプトの import と起動部分の書き換えが要り、実機用のコードを実機なしで大きく変えることになるため。
+- launch 10本は `launch/` へ、`hardware_preview.rviz` は `rviz/` へ移した。
+  起動は `ros2 launch arm_control <名前>.launch.py`。これより下の記録にある `./src/arm_control/...launch.py` は古い書き方。
+- launch は今までどおり `/usr/bin/python3` でスクリプトを起動する（場所だけ `lib/arm_control` に変更）。
+- `wave_webcam.launch.py`：venv と手のモデルを、起動フォルダ・ワークスペースのルートの順に探す（環境変数 `ARM_CONTROL_ROOT` があればそこだけ）。
+  引数 `mediapipe_python:=`・`model_path:=` でも指定できる。
+- 確認したこと：ビルド、単体テスト11本、全 launch の `--show-args`、別フォルダからの `manual_activity.launch.py gazebo_gui:=false`
+  （待機→約30秒で drowsy、終了後に残りなし）、`hardware_readonly.launch.py source:=mock`、`--symlink-install` なしのビルドでの起動。
+- 未確認：実機での `hardware_activity.launch.py`、カメラを使う `wave_webcam.launch.py`、画面を出す launch（Gazebo の画面・LED・グラフ・RViz）。
+- テストは今までどおり `python3 <ファイル>` で実行できる。`colcon test --packages-select arm_control` でもまとめて走る。
+- レビュー後の修正（同日）：手のモデルと venv が無いときは、何も起動せずに無いものを表示して止まる。
+  `ARM_CONTROL_ROOT` を指定したときはそこだけを見る。`wave_wake_node.py` は `ros2 run` の対象から外した（venv の python が要るため）。
+  `package.xml` の連絡先は GitHub の noreply アドレス。
+- 注意：サブモジュールになる前のブランチへ切り替えるときは、先に `git submodule deinit -f src/crane_x7_ros`（ルートの README）。
+
+## 2026-12-14：crane_x7_ros を同梱からサブモジュールへ（ブランチ `refactor/crane-x7-ros-submodule`）
+
+- 理由：統合するとき、各モジュールが別々の crane_x7_ros を持っていると合わせにくい（かいとさんがチームで聞いた話）。
+- `src/crane_x7_ros/` は rt-net/crane_x7_ros のサブモジュール（コミットは同梱時と同じ `3761ab1`）。中身は書き換えない。
+- 同梱時に書き換えていた launch 2つは、自作側へ移した。同梱版と公式の違いがこの2つだけであることは照合済み。
+  - `hardware_control.launch.py`（元：`crane_x7_control.launch.py`。`control_update_rate` 引数）
+  - `simulation/gazebo_with_table.launch.py`（元：`crane_x7_with_table.launch.py`。サーバーとGUIを別管理、`gazebo_gui` 引数）
+- 確認したこと：ビルド、単体テスト、`manual_activity.launch.py gazebo_gui:=false` で待機→約31秒で drowsy、終了後に Gazebo が残らない。
+  `hardware_control.launch.py --show-args` に `control_update_rate` が出る。
+- 未確認：実機での起動（50 Hz で動くこと）。Gazebo の画面を出した状態での起動。
+- `crane_x7_description` は今までどおり `crane_x7.repos` で取得（サブモジュールにはしていない）。
+
 ## 2026-12-14：後輩が使いやすい形への整理（方針だけ。未着手）
 
 - かいとさん「機能ごとにリポジトリ分けておいたほうがいいかも。後輩が使いやすいように」。

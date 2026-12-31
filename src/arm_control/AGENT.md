@@ -141,7 +141,7 @@ ELEGNT論文のキーフレーム再生ベースの表現に対し、**連続的
   Gazebo・グラフでの見え方と、実際のLEDは未確認。
 - 見た目の確認用（2026-12-07、かいとさんが選択肢から「ROSの画面ノード」を選んだ。ブラウザで光り方を書き直す案は、`led_node.py` とずれるおそれがあるので採らない）：
   `simulation/led_viewer.py` が `/led_brightness`・`/sleep_state`・`/drowsiness` を受け取り、丸いLEDを暖色でその明るさに光らせる。下に直近10秒の明るさの帯。
-  手動launch・実機launchで起動（`led_view:=false` で止める）。`simulation/led_demo.launch.py` は眠気ノード（既定 `k_up:=0.1`）・LEDノード・画面だけを domain 87 で起動し、手動launchと同じロックで同時起動を防ぐ。
+  手動launch・実機launchで起動（`led_view:=false` で止める）。`launch/led_demo.launch.py` は眠気ノード（既定 `k_up:=0.1`）・LEDノード・画面だけを domain 87 で起動し、手動launchと同じロックで同時起動を防ぐ。
 
 ### STM32へのシリアル（2026-12-07にかいとさんが選択肢から決定）
 
@@ -173,13 +173,17 @@ ELEGNT論文のキーフレーム再生ベースの表現に対し、**連続的
    — 2026-11-30 に実機でひと回り（揺れ→静止→`/wake` で復帰）を確認。肘の垂れ約5°に合わせて接続の上限を8°へ。
    同日午後に3回続けて再現し、揺れの間の活動度がほぼ0（動き出しに短い山）であることも実機で確認
 6. 他メンバーの機能（OCR読み上げ・書類追従・判子押し）との共存設計
-7. 後輩が使いやすいよう、`README.md` に機能ごとの使い方と単体での起動方法を書く（2026-12-14 に方針を決定。発表後に行う。コードとリポジトリは分けない。`HANDOFF_drowsiness.md`）
+7. 後輩が使いやすいよう、`README.md` に機能ごとの使い方と単体での起動方法を書く（2026-12-14 に方針を決定。2026-12-31 に `feat/wave-realsense-ros` の `main` 統合とあわせて実施済み。`HANDOFF_drowsiness.md`）
 
 ## 作業場所と資料
 
 このリポジトリ（`2026-robodesign-jubilant/crane-x7-sleep-model`）のルートを colcon ワークスペースとして使います。
 2026-11-16 にチームリポジトリ `2026-robodesign-jubilant/4s_robodesign_Jubilant` から、
 睡眠モデル（`src/arm_control/`）と依存コード（`src/crane_x7_ros/`）を履歴ごと移しました。
+2026-12-18 に `src/arm_control/` を ROS 2 パッケージ `arm_control`（ament_cmake）にしました。launch は `launch/` にまとめ、
+`ros2 launch arm_control <名前>.launch.py` で起動します（これより前の記録にある `./src/arm_control/...launch.py` は古い書き方）。
+2026-12-14 に `src/crane_x7_ros/` を同梱から公式の Git サブモジュールへ変えました（中身は書き換えない。
+統合時に各モジュールが別々の crane_x7_ros を持つと合わせにくいため）。
 `src/crane_x7_description/` は同梱せず、ルートの `crane_x7.repos` で公式から取得します（`THIRD_PARTY.md`）。
 この資料のコード名と `simulation/` は `src/arm_control/` からの相対パスです。
 ルートの `AGENTS.md` と `src/arm_control/AGENTS.md` を入口に、この資料と引き継ぎ資料を読みます。
@@ -289,9 +293,9 @@ dS/dt = k_up · (1 − α · m) · (1 − S) − k_down · 外部刺激
 
 - `/sleep_state` は `sleep_expression.py`（と実機用）が受け取る。`/wake` を出すノード（手振り検出）は2026-11-16時点ではまだなく、手で `ros2 topic pub` する。
 
-- `simulation/manual_activity.launch.py` はGazebo・MoveIt・活動度・眠気・グラフ・表現ノードを起動する。表現は既定で有効で、`nod:=false` で無効化できる。各ノードはシミュレーション時刻を使用する。
+- `launch/manual_activity.launch.py` はGazebo・MoveIt・活動度・眠気・グラフ・表現ノードを起動する。表現は既定で有効で、`nod:=false` で無効化できる。各ノードはシミュレーション時刻を使用する。
 - 手動launchは `ROS_DOMAIN_ID=87` を設定する。別端末でトピックを確認する場合も同じdomainに合わせる。
-- `simulation/activity_check.launch.py` はheadlessのGazebo・活動度・眠気を起動する。表現ノードは自動起動しない。
+- `launch/activity_check.launch.py` はheadlessのGazebo・活動度・眠気を起動する。表現ノードは自動起動しない。
 
 ## ジェスチャー認識の設計方針（未実装）
 
@@ -327,6 +331,8 @@ dS/dt = k_up · (1 − α · m) · (1 − S) − k_down · 外部刺激
   - 手振りには **RealSense のカラー画像だけ**を使う（かいとさんが選択）。判定は今のまま、画像の入口だけを替える。深度の条件はなしのまま。
     入口は今の `webcam_publisher.py` のまま、RealSense のカラー画像の `/dev/video` 番号（2026-12-14 は 8、424×240）を `device:=` に渡す。
     同日、RealSense 単独（腕なし、`k_up:=0.3`）と、実機 launch と一緒（`drowsiness:=false`）の両方で、手振りから asleep → awake を確認。
+    2026-12-18（かいとさんの依頼）：RealSense の入口を `realsense2_camera` 経由にした（`wave_realsense.launch.py`。
+    カラーだけ 424×240、`/camera/camera/color/image_raw`）。実物の RealSense では未確認。`device:=` で直接開く方法も残してある。
     かいとさんの希望：うとうと中（drowsy）も起こせるようにしたい（11-30 の「動いている間は数えない」の見直し。未着手）。
 - 2026-11-30 決定（かいとさんが選択肢から選んだ）：カメラの向きに関係なく数えるため、**いちばん大きく揺れている向き**で数える。
   直近3秒（window の2倍）の手首の位置から主成分分析で向きを求め、その向きに射影した位置で切り返しを数える。

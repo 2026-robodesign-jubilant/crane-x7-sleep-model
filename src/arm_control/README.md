@@ -2,25 +2,48 @@
 
 関節の活動度から眠気を更新し、CRANE-X7 が下を向いてゆっくり揺れる ROS 2 シミュレーションです。
 旧ワークスペースからチームリポジトリを経て、このリポジトリへ移しました（2026-11-16）。
-自作ノードは Python スクリプトとして起動します。このフォルダ自体はまだ ament パッケージではありません。
+このフォルダは ROS 2 パッケージ `arm_control`（ament_cmake）です。ビルドすると、どのフォルダからでも
+`ros2 launch arm_control <名前>.launch.py` と `ros2 run arm_control <名前>.py` で起動できます。
+ノードは Python スクリプトのままで、launch は `launch/` にあります。
+機能ごとの概要と単体での起動方法は、ルートの [README.md](../../README.md#機能ごとの使い方と単体での起動方法) にまとめています。
+`colcon build --symlink-install` なら、スクリプトや launch の書き換えはビルドし直さずに反映されます。
+スクリプトや launch を新しく足したときは、スクリプトを `CMakeLists.txt` に書いてビルドし直します。
+
+## launch ファイル一覧
+
+| launch ファイル | 用途 |
+|---|---|
+| `manual_activity.launch.py` | シミュレーション一式（Gazebo・RViz・活動度・眠気・LED・グラフ・睡眠表現。`ROS_DOMAIN_ID=87`） |
+| `activity_check.launch.py` | GUI なしの Gazebo で活動度・眠気だけを確認 |
+| `led_demo.launch.py` | Gazebo なしで眠気＋LED 画面（＋任意で STM32 シリアル）を確認（`ROS_DOMAIN_ID=87`） |
+| `wave_webcam.launch.py` | 内蔵カメラ（または `/dev/videoN`）で手振り検出→`/wake`（`drowsiness:=false` で他 launch と併用可） |
+| `wave_realsense.launch.py` | RealSense（`realsense2_camera` 経由）で手振り検出→`/wake`（`camera:=external` で共有カメラ受信） |
+| `sleep_model.launch.py` | チーム BT 統合用（活動度・眠気・LED・手振り・`sleep_motion` スキル。ロボット本体は起動しない） |
+| `hardware_activity.launch.py` | 実機一式（ドライバ・MoveIt・活動度・眠気・LED・実機睡眠表現。開始サービスで動作開始） |
+| `hardware_preview.launch.py` | 実機の現在角度を RViz で読み取り専用プレビュー（ドライバ・MoveIt は起動しない） |
+| `hardware_readonly.launch.py` | 実機から読み取り専用で角度→活動度→眠気を観測（`source:=mock` で実機なし実行可） |
+| `hardware_observation.launch.py` | 既に配信中の `/joint_states` から活動度・眠気だけを別名前空間で観測 |
+| `hardware_control.launch.py` | 公式 `crane_x7_control.launch.py` に `control_update_rate` を足した内部用 launch |
+| `gazebo_with_table.launch.py` | 公式 `crane_x7_with_table.launch.py` に `gazebo_gui` を足した内部用 launch |
 
 ## セットアップ
 
 Ubuntu 24.04 / ROS 2 Jazzy と Gazebo、MoveIt 2 を使用します。
 以下はこのリポジトリのルートで実行してください。
-`crane_x7_description` は同梱していないので、最初に公式から取得します（`git clone` を使う場合はルートの README を参照）。
+`crane_x7_ros` はサブモジュール、`crane_x7_description` は同梱していないので、最初に両方を取得します（`git clone` を使う場合はルートの README を参照）。
 
 ```bash
 source /opt/ros/jazzy/setup.bash
+git submodule update --init
 vcs import src < crane_x7.repos
-rosdep install --from-paths src/crane_x7_ros src/crane_x7_description --ignore-src -r -y
+rosdep install --from-paths src --ignore-src -r -y
 sudo apt install ros-jazzy-rqt-plot ros-jazzy-gz-ros2-control
 colcon build --symlink-install
 source install/setup.bash
 ```
 
-CRANE-X7 の依存パッケージのうち `src/crane_x7_ros/` は同梱、`src/crane_x7_description/` は
-ライセンスの都合で `crane_x7.repos` から取得します。取得元・固定コミット・ローカル修正は
+CRANE-X7 の依存パッケージのうち `src/crane_x7_ros/` は公式の Git サブモジュール（書き換えない）、`src/crane_x7_description/` は
+ライセンスの都合で `crane_x7.repos` から取得します。取得元・固定コミット・公式の launch を元にした自作 launch は
 [THIRD_PARTY.md](THIRD_PARTY.md) を参照してください。
 
 ## 起動
@@ -28,7 +51,7 @@ CRANE-X7 の依存パッケージのうち `src/crane_x7_ros/` は同梱、`src/
 ```bash
 source /opt/ros/jazzy/setup.bash
 source install/setup.bash
-ros2 launch ./src/arm_control/simulation/manual_activity.launch.py
+ros2 launch arm_control manual_activity.launch.py
 ```
 
 Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの画面、睡眠表現が起動します。
@@ -49,14 +72,14 @@ Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの�
 `led_node.py` は `/sleep_state` と `/drowsiness` から LED の明るさ（0〜1）を作り、`/led_brightness` に配信します。
 起きている間は常に点灯、うとうと中は眠いほど暗く（0.8→0.3）ときどきまばたき（3〜6秒おき）、
 眠っている間は約4秒周期で0.05〜0.4をゆっくり往復します。グラフに `LED` として表示されます。
-実際の LED はマイコン（STM32）が光らせます。マイコン側は別の担当で、こちらは `led_serial_node.py` が明るさをシリアルで送るまで
-（launch に `led_port:=/dev/ttyACM0`）。形式は [LED_SERIAL.md](LED_SERIAL.md)（マイコン担当とは未合意の案、実物での確認はまだ）。
+実際の LED はマイコン（STM32。プログラムは [micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)）が光らせます。こちらは `led_serial_node.py` が明るさをシリアルで送ります
+（launch に `led_port:=/dev/ttyACM0`）。形式は [LED_SERIAL.md](LED_SERIAL.md)（2026-12-07 に実物の STM32 で動作確認済み）。
 LED がなくても、`simulation/led_viewer.py` の画面で丸いLEDがその明るさで光ります（下の帯は直近10秒の明るさ）。
 手動launchで一緒に起動し、`led_view:=false` で止められます。Gazebo なしで光り方だけを見るときは次を使います
 （眠気ノード・LEDノード・画面だけ。既定の `k_up:=0.1` で約9秒でうとうと、約19秒で眠る）。
 
 ```bash
-ros2 launch ./src/arm_control/simulation/led_demo.launch.py
+ros2 launch arm_control led_demo.launch.py
 ```
 
 起こすときは別端末で `export ROS_DOMAIN_ID=87` のあと `ros2 topic pub -r 2 /wake std_msgs/msg/Empty "{}"` を送ります。
@@ -73,11 +96,14 @@ ros2 launch ./src/arm_control/simulation/led_demo.launch.py
 ほかの担当の部分とつなぐための一覧です（2026-12-07 時点のコード）。
 表のノードは、ファイル名から `.py` を省いて書いています。
 トピック名はほとんどが絶対名（`/` から始まる名前）です。カメラ画像の出口（`webcam_publisher` の `image_raw`）と
-受け口（`wave_wake_node` の `image`）だけは相対名で、launch で `/webcam/image_raw` につないでいます。
+受け口（`wave_wake_node` の `image`）だけは相対名で、launch でつないでいます。つなぐ先は launch の `camera:=` で決まります
+（`webcam` は `/webcam/image_raw`、`realsense` と `external` は `/camera/camera/color/image_raw`。`image_topic:=` で変えられます）。
+統合先でほかのモジュールが `realsense2_camera` を動かしているときは `camera:=external` にして、カメラのノードを2つにしないでください。
 
 ```text
- webcam_publisher.py              ros2_control（joint_state_broadcaster）
-   | /webcam/image_raw              | /joint_states
+ webcam_publisher.py（または realsense2_camera）
+   | /webcam/image_raw              ros2_control（joint_state_broadcaster）
+   | （/camera/camera/color/image_raw）| /joint_states
    v                                v
  wave_wake_node.py                activity_monitor.py
    | /wake                          | /activity
@@ -108,6 +134,7 @@ ros2 launch ./src/arm_control/simulation/led_demo.launch.py
 |---|---|---|---|---|
 | `/joint_states` | `sensor_msgs/JointState` | ros2_control（観測用の `readonly_joint_states` は `/hardware_observation/joint_states` に出す） | `activity_monitor`、`wave_wake_node`、`sleep_expression` | 関節の角度・速さ。受け取る側は sensor_data QoS（best effort） |
 | `/webcam/image_raw` | `sensor_msgs/Image` | `webcam_publisher` | `wave_wake_node`（launch で `image` を付け替え） | カメラ画像（bgr8、既定 320×240・30 コマ/秒）。sensor_data QoS |
+| `/camera/camera/color/image_raw` | `sensor_msgs/Image` | `realsense2_camera`（`camera:=realsense` で起動。`external` では起動済みのもの） | `wave_wake_node`（launch で `image` を付け替え） | RealSense のカラー画像（rgb8、424×240・30 コマ/秒。深度・赤外は止める）。2026-12-18 追加、実物では未確認 |
 | `/wake` | `std_msgs/Empty` | `wave_wake_node` | `drowsiness_node` | 手振り1回分の刺激（値はなし）。手を振っている間 0.5 秒ごとに出し、届いた回数で眠気を下げる |
 | `/activity` | `std_msgs/Float32` | `activity_monitor` | `drowsiness_node` | 活動度 0〜1。`/joint_states` が届くたびに出す |
 | `/drowsiness` | `std_msgs/Float32` | `drowsiness_node` | `sleep_expression`、`led_node` | 眠気 0〜1。20 Hz |
@@ -144,11 +171,48 @@ ros2 launch ./src/arm_control/simulation/led_demo.launch.py
   数えてしまい、動いている間は手振りの判定も止まります。また、同じコントローラへ2つのノードが軌道を送ると
   取り合いになります。事前に相談してください。
 - `drowsiness_node` は同じ `ROS_DOMAIN_ID` 内で1つだけ起動します。シミュレーションの launch は `ROS_DOMAIN_ID` を 87 に固定しています。
-- 今は、手振り用（`wave_webcam.launch.py`）と実機用・シミュレーション用の launch が別々です。`wave_webcam.launch.py` も
-  `drowsiness_node` を起動するため、同じ `ROS_DOMAIN_ID` で同時に動かすと `drowsiness_node` が2つになってしまいます。
-  これらをまとめる launch は未作成です。
+- 手振り用（`wave_webcam.launch.py` / `wave_realsense.launch.py`）は既定で `drowsiness_node` も起動するため、
+  実機用（`hardware_activity.launch.py`）やシミュレーション用（`manual_activity.launch.py`）と同時に動かすときは
+  必ず `drowsiness:=false` を付けてください。チーム BT 統合では、これらをまとめて起動する `sleep_model.launch.py` を使います。
 - 実機の観測だけの launch（`hardware_observation.launch.py`）は、トピックを `/hardware_observation/...` の下へ分けます。
   本番で動いているトピックとは混ざりません。
+
+## チームの BT から使う（sleep_motion）
+
+チームの BT（[manipulator_BehaviorTreeController](https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController) の `bt_executor`）からは、
+睡眠表現をスキル `sleep_motion` として呼びます（`sleep_motion_server.py`）。動作の中身は `hardware_sleep_expression.py` と同じで、
+違うのは **BT に呼ばれている間だけ動く** ことです（`/sleep_state` の変化だけでは動きません）。
+
+| | |
+|---|---|
+| 木からの呼び方 | `<RunSkill action_name="sleep_motion"/>`（アームを使うので `resource` は既定の `arm`） |
+| 呼ばれたとき `awake` | 何もせずに成功 |
+| `drowsy`・`asleep` | そのときの姿勢を覚えて頭を下げ、うとうと・呼吸をする（元と同じ） |
+| 成功 | `/sleep_state` が `awake` に戻り、覚えた姿勢へ戻り終えた |
+| 失敗 | 計画・衝突確認・軌道の実行に失敗した、入力（`/joint_states`・`/drowsiness`・`/sleep_state`）が `input_timeout`（3 秒）より長く途切れた、開始の条件（`~/enable` と同じ確認）がそろわない |
+| 取り消し | 送っている `FollowJointTrajectory` の goal を取り消して、その場で止まる（元の姿勢へは戻らない） |
+
+`launch/sleep_model.launch.py` は、チームの launch（ロボット・MoveIt・D435 を起動する）と一緒に使う入口です。
+アームを動かさない `activity_monitor`・`drowsiness_node`・`led_node`（`led_port:=` があれば `led_serial_node`）と、
+手振り（`wave_webcam.launch.py` を `camera:=external image_topic:=/camera/color/image_raw` で）、`sleep_motion_server.py` を起動します。
+ロボット・Gazebo・`sleep_expression`・`hardware_sleep_expression` は起動しません。
+
+```bash
+# 実機（チームの robot.launch.py を起動したあと）
+ros2 launch arm_control sleep_model.launch.py camera_model_confirmed:=true
+# スキルを 1 つだけ試す（Ctrl-C で取り消せる）
+ros2 action send_goal /sleep_motion manipulator_bt_msgs/action/RunSkill "{}" --feedback
+```
+
+- `sleep_motion_server.py` と、`sleep_expression.py`・`hardware_sleep_expression.py`（`manual_activity.launch.py`・`hardware_activity.launch.py`）を
+  **同時に起動しない** でください（同じアームへ軌道を送ります）。`sleep_motion_server` の `~/enable` は受け付けません
+- move_group が動いている必要があります（`/plan_kinematic_path`・`/check_state_validity`・`/apply_planning_scene` を使う）
+- `add_floor`・`add_tip_boxes`（既定 true）で、床と先端の箱を MoveIt の計画の場面に足します。move_group はほかのスキルと共有なので、
+  床が紙に押し付ける動きなどを妨げるときは `add_floor:=false` にします
+- チームの URDF は D435 を持つ（`use_d435:=true`）ので、`camera_link` が先端の箱の中に入り、どの姿勢も「衝突している」になります。
+  `sleep_model.launch.py` は `extra_touch_links:=[camera_link]` を既定にして、箱と `camera_link` の重なりを許しています（ノードの既定は空）
+- モックの腕で試すときは `wave:=false hardware_plugin:=mock_components/GenericSystem camera_model_confirmed:=true`
+- 単体で開発するときは、`crane_x7.repos` で `manipulator_BehaviorTreeController`（`manipulator_bt_py`）も取り込みます
 
 ## 実機の角度・活動度・眠気を観測する
 
@@ -168,7 +232,7 @@ RVizで箱と実物を照合してから開始してください。
 ```bash
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=88
-ros2 launch ./src/arm_control/hardware_readonly.launch.py port:=/dev/ttyUSB0
+ros2 launch arm_control hardware_readonly.launch.py port:=/dev/ttyUSB0
 # 実機なしで試す場合は末尾に source:=mock を追加
 ```
 
@@ -213,14 +277,36 @@ curl -o models/hand_landmarker.task https://storage.googleapis.com/mediapipe-mod
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-ros2 launch ./src/arm_control/wave_webcam.launch.py k_up:=0.3
+source install/setup.bash
+ros2 launch arm_control wave_webcam.launch.py k_up:=0.3
 ```
 
-RealSense のカラー画像で試すときは、その `/dev/video` の番号を `device:=` に渡します（2026-12-14 の PC では `device:=8`。
-番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります）。大きさは 424×240 になります。
+venv（`.venv-mediapipe/`）と手のモデル（`models/`）は、起動したフォルダとワークスペースのルートから探します。
+別の場所に置いたときは、環境変数 `ARM_CONTROL_ROOT` にその親フォルダを入れるか、`mediapipe_python:=`・`model_path:=` で指定します。
+見つからないときは、何も起動せずに、無いものと場所を表示して止まります。
+手振りノード（`wave_wake_node.py`）は venv の python で動かすので、`ros2 run` ではなくこの launch から起動します。
+
+RealSense のカラー画像で試すときは、ROS 2 の公式ノード `realsense2_camera` 経由の launch を使います（2026-12-18 追加）。
+カラーだけを 424×240・30 コマ/秒で `/camera/camera/color/image_raw` に出し、深度・赤外は止めます。`/dev/video` の番号を調べる必要はありません。
 
 ```bash
-ros2 launch ./src/arm_control/wave_webcam.launch.py device:=8 width:=424 height:=240 k_up:=0.3
+ros2 launch arm_control wave_realsense.launch.py k_up:=0.3
+```
+
+ほかで `realsense2_camera` がすでに動いているときは、`camera:=external` を付けます。カメラのノードは起動せず、
+その画像（既定は `/camera/camera/color/image_raw`、`image_topic:=` で変更）を受け取るだけになります。
+その場合、画像の大きさは起動した側の設定で決まります。1枚が 0.5 MB を超えると届くコマ数が落ちるので、手振りノードが警告を出します。
+
+```bash
+ros2 launch arm_control wave_realsense.launch.py camera:=external drowsiness:=false
+```
+
+この経路は、模擬の画像で手振りノードまで届くことだけを確認していて、RealSense の実物ではまだ動かしていません。
+うまくいかないときは、2026-12-14 に実物で確認済みの、`/dev/video` を直接開く方法に戻せます
+（番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります。両方を同時には使えません）。
+
+```bash
+ros2 launch arm_control wave_webcam.launch.py device:=8 width:=424 height:=240 k_up:=0.3
 ```
 
 実機やシミュレーションの launch と一緒に動かすときは、同じ `ROS_DOMAIN_ID` で `drowsiness:=false` を付けます
