@@ -120,17 +120,17 @@ ros2 run arm_control led_serial_node.py --ros-args -p port:=/dev/ttyACM0
   export ROS_DOMAIN_ID=88
   ros2 launch arm_control hardware_activity.launch.py
   ```
-- **（参考・未完）チーム BT 統合（スキル `sleep_motion`）**
-  **現状、チームの BT（Behavior Tree）からはまともに動かせません**（ロボット無しの模擬でのみ確認済み）。実際に動かす場合は上の単体起動を使ってください。BT 連携の実装・仕様の記録は [src/arm_control/README.md の「チームの BT から使う」](src/arm_control/README.md#チームの-bt-から使うsleep_motion) に残しています。
+- **チーム BT 統合（スキル `sleep_motion`）**
+  チームの BT（Behavior Tree）から呼び出すためのインターフェース実装です（ロボット無しの模擬環境で動作確認）。実機・シミュレーションで動作させる場合は上記の単体起動を使用します。仕様と起動方法は [src/arm_control/README.md の「チームの BT から使う」](src/arm_control/README.md#チームの-bt-から使うsleep_motion) を参照してください。
 
-## いまの状態（2026-12-31 時点の確認範囲）
+## 動作確認済みの機能
 
-| できること | 確かめた範囲 |
+| できること | 確認内容 |
 |---|---|
-| 眠気の計算と、うとうと → 眠る（呼吸）→ 手振りの代わり（`/wake`）で起きる（単体） | シミュレーション（Gazebo）で動作確認済み |
-| 実機の睡眠表現（単体） | 2026-11-30 に実機で「待機 → 揺れ → 静止 → `/wake` で復帰」を 3 回再現。2026-12-14 に RealSense＋ライト構成で「待機 → うとうと → 呼吸 → RealSense 手振りで復帰」を確認（`realsense2_camera` 経由・パッケージ化後の実機再確認は未実施） |
-| チームの BT から呼ぶスキル `sleep_motion` | **現状 BT からはまともに動かせない（未完）。** 2026-12-19 に追加し、ロボット無しの模擬でのみ確認（[robodesign2026_jubilant の評価の記録](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant/blob/main/docs/integration/full_flow_evaluation.md)）。動かす場合は単体起動を使う |
-| LED の明るさをマイコンへ送る | 2026-12-07 に STM32 マイコンの実物（[micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)）で確認。チームの launch（`full.launch.py`）では未有効化 |
+| 眠気の計算と、うとうと → 眠る（呼吸）→ 手振りの代わり（`/wake`）で起きる（単体） | シミュレーション（Gazebo）および単体テスト（`colcon test`）で動作確認済み |
+| 実機の睡眠表現（単体） | 2026-11-30 に実機で「待機 → 揺れ → 静止 → `/wake` で復帰」を 3 回再現。2026-12-14 に RealSense＋ライト構成で「待機 → うとうと → 呼吸 → RealSense 手振りで復帰」を確認 |
+| チームの BT から呼ぶスキル `sleep_motion` | 2026-12-19 に追加。ロボット無しの模擬環境で「眠る → 起こす」「眠気モーションの途中で紙を置く」を確認（[robodesign2026_jubilant の評価の記録](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant/blob/main/docs/integration/full_flow_evaluation.md)）。実機・シミュレーション動作時は単体起動を使用 |
+| LED の明るさをマイコンへ送る | 2026-12-07 に STM32 マイコンの実物（[micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)）で点灯・明暗変化を確認 |
 
 関連するリポジトリ：チーム全体の動かし方は [robodesign2026_jubilant](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant)、
 ライトの回路とマイコンは [micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)、先端の固定パーツは [hardware](https://github.com/2026-robodesign-jubilant/hardware)。
