@@ -18,7 +18,7 @@
 | `led_demo.launch.py` | Gazebo なしで眠気＋LED 画面（＋任意で STM32 シリアル）を確認（`ROS_DOMAIN_ID=87`） |
 | `wave_webcam.launch.py` | 内蔵カメラ（または `/dev/videoN`）で手振り検出→`/wake`（`drowsiness:=false` で他 launch と併用可） |
 | `wave_realsense.launch.py` | RealSense（`realsense2_camera` 経由）で手振り検出→`/wake`（`camera:=external` で共有カメラ受信） |
-| `sleep_model.launch.py` | チーム BT 統合用（活動度・眠気・LED・手振り・`sleep_motion` スキル。模擬環境向け、単体動作は `manual_activity` / `hardware_activity` を使用） |
+| `sleep_model.launch.py` | チーム BT 統合用（活動度・眠気・LED・手振り・`sleep_motion` スキル。単体動作は `manual_activity` / `hardware_activity` を使用） |
 | `hardware_activity.launch.py` | 実機一式（ドライバ・MoveIt・活動度・眠気・LED・実機睡眠表現。開始サービスで動作開始） |
 | `hardware_preview.launch.py` | 実機の現在角度を RViz で読み取り専用プレビュー（ドライバ・MoveIt は起動しない） |
 | `hardware_readonly.launch.py` | 実機から読み取り専用で角度→活動度→眠気を観測（`source:=mock` で実機なし実行可） |
@@ -179,7 +179,7 @@ ros2 launch arm_control led_demo.launch.py
 
 ## チームの BT から使う（sleep_motion）
 
-> **注意**：チームの BT 統合向けインターフェースとして実装し、ロボット無しの模擬環境でフローを確認しています。
+> **注意**：チームの BT 環境でパッケージの動作および模擬環境でのフローを確認済みですが、チーム全体としての統合には至っていません。
 > 実機・シミュレーションで睡眠モデルを動かす場合は、単体起動（`manual_activity.launch.py` または `hardware_activity.launch.py`）を使ってください。
 
 チームの BT（[manipulator_BehaviorTreeController](https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController) の `bt_executor`）からは、
