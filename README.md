@@ -104,7 +104,7 @@ ros2 run arm_control led_serial_node.py --ros-args -p port:=/dev/ttyACM0
 
 ### 4. 睡眠表現（CRANE-X7 専用）
 
-シミュレーション・実機・チーム BT（Behavior Tree）統合の 3 つの入口があります。
+基本は**シミュレーションまたは実機での単体起動**を使います。
 
 - **シミュレーション（Gazebo + RViz + グラフ + LED 画面）**
   ```bash
@@ -120,19 +120,16 @@ ros2 run arm_control led_serial_node.py --ros-args -p port:=/dev/ttyACM0
   export ROS_DOMAIN_ID=88
   ros2 launch arm_control hardware_activity.launch.py
   ```
-- **チーム BT 統合（スキル `sleep_motion`）**
-  チームのロボット launch（MoveIt・D435 を含む）と併用する入口です。詳細は [src/arm_control/README.md の「チームの BT から使う」](src/arm_control/README.md#チームの-bt-から使うsleep_motion) を参照してください。
-  ```bash
-  ros2 launch arm_control sleep_model.launch.py camera_model_confirmed:=true
-  ```
+- **（参考・未完）チーム BT 統合（スキル `sleep_motion`）**
+  **現状、チームの BT（Behavior Tree）からはまともに動かせません**（ロボット無しの模擬でのみ確認済み）。実際に動かす場合は上の単体起動を使ってください。BT 連携の実装・仕様の記録は [src/arm_control/README.md の「チームの BT から使う」](src/arm_control/README.md#チームの-bt-から使うsleep_motion) に残しています。
 
-## いまの状態（2026-12-20 時点の確認範囲）
+## いまの状態（2026-12-31 時点の確認範囲）
 
 | できること | 確かめた範囲 |
 |---|---|
-| 眠気の計算と、うとうと → 眠る（呼吸）→ 手振りの代わり（`/wake`）で起きる | シミュレーション（Gazebo）で動作確認済み |
-| 実機の睡眠表現 | 2026-11-30 に実機で「待機 → 揺れ → 静止 → `/wake` で復帰」を 3 回再現。2026-12-14 に RealSense＋ライト構成で「待機 → うとうと → 呼吸 → RealSense 手振りで復帰」を確認（`realsense2_camera` 経由・パッケージ化後の実機再確認は未実施） |
-| チームの BT から呼ぶスキル `sleep_motion` | 2026-12-19 に追加。チームの木で、ロボット無しの模擬で「眠る → 起こす」「眠気モーションの途中で紙を置く」が通った（[robodesign2026_jubilant の評価の記録](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant/blob/main/docs/integration/full_flow_evaluation.md)） |
+| 眠気の計算と、うとうと → 眠る（呼吸）→ 手振りの代わり（`/wake`）で起きる（単体） | シミュレーション（Gazebo）で動作確認済み |
+| 実機の睡眠表現（単体） | 2026-11-30 に実機で「待機 → 揺れ → 静止 → `/wake` で復帰」を 3 回再現。2026-12-14 に RealSense＋ライト構成で「待機 → うとうと → 呼吸 → RealSense 手振りで復帰」を確認（`realsense2_camera` 経由・パッケージ化後の実機再確認は未実施） |
+| チームの BT から呼ぶスキル `sleep_motion` | **現状 BT からはまともに動かせない（未完）。** 2026-12-19 に追加し、ロボット無しの模擬でのみ確認（[robodesign2026_jubilant の評価の記録](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant/blob/main/docs/integration/full_flow_evaluation.md)）。動かす場合は単体起動を使う |
 | LED の明るさをマイコンへ送る | 2026-12-07 に STM32 マイコンの実物（[micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)）で確認。チームの launch（`full.launch.py`）では未有効化 |
 
 関連するリポジトリ：チーム全体の動かし方は [robodesign2026_jubilant](https://github.com/2026-robodesign-jubilant/robodesign2026_jubilant)、
