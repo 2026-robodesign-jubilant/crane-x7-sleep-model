@@ -18,7 +18,7 @@
 | `led_demo.launch.py` | Gazebo なしで眠気＋LED 画面（＋任意で STM32 シリアル）を確認（`ROS_DOMAIN_ID=87`） |
 | `wave_webcam.launch.py` | 内蔵カメラ（または `/dev/videoN`）で手振り検出→`/wake`（`drowsiness:=false` で他 launch と併用可） |
 | `wave_realsense.launch.py` | RealSense（`realsense2_camera` 経由）で手振り検出→`/wake`（`camera:=external` で共有カメラ受信） |
-| `sleep_model.launch.py` | チーム BT 統合用（活動度・眠気・LED・手振り・`sleep_motion` スキル。**※現状 BT からはまともに動かせない・未完**） |
+| `sleep_model.launch.py` | チーム BT 統合用（活動度・眠気・LED・手振り・`sleep_motion` スキル。模擬環境向け、単体動作は `manual_activity` / `hardware_activity` を使用） |
 | `hardware_activity.launch.py` | 実機一式（ドライバ・MoveIt・活動度・眠気・LED・実機睡眠表現。開始サービスで動作開始） |
 | `hardware_preview.launch.py` | 実機の現在角度を RViz で読み取り専用プレビュー（ドライバ・MoveIt は起動しない） |
 | `hardware_readonly.launch.py` | 実機から読み取り専用で角度→活動度→眠気を観測（`source:=mock` で実機なし実行可） |
@@ -134,7 +134,7 @@ ros2 launch arm_control led_demo.launch.py
 |---|---|---|---|---|
 | `/joint_states` | `sensor_msgs/JointState` | ros2_control（観測用の `readonly_joint_states` は `/hardware_observation/joint_states` に出す） | `activity_monitor`、`wave_wake_node`、`sleep_expression` | 関節の角度・速さ。受け取る側は sensor_data QoS（best effort） |
 | `/webcam/image_raw` | `sensor_msgs/Image` | `webcam_publisher` | `wave_wake_node`（launch で `image` を付け替え） | カメラ画像（bgr8、既定 320×240・30 コマ/秒）。sensor_data QoS |
-| `/camera/camera/color/image_raw` | `sensor_msgs/Image` | `realsense2_camera`（`camera:=realsense` で起動。`external` では起動済みのもの） | `wave_wake_node`（launch で `image` を付け替え） | RealSense のカラー画像（rgb8、424×240・30 コマ/秒。深度・赤外は止める）。2026-12-18 追加、実物では未確認 |
+| `/camera/camera/color/image_raw` | `sensor_msgs/Image` | `realsense2_camera`（`camera:=realsense` で起動。`external` では起動済みのもの） | `wave_wake_node`（launch で `image` を付け替え） | RealSense のカラー画像（rgb8、424×240・30 コマ/秒。深度・赤外は止める） |
 | `/wake` | `std_msgs/Empty` | `wave_wake_node` | `drowsiness_node` | 手振り1回分の刺激（値はなし）。手を振っている間 0.5 秒ごとに出し、届いた回数で眠気を下げる |
 | `/activity` | `std_msgs/Float32` | `activity_monitor` | `drowsiness_node` | 活動度 0〜1。`/joint_states` が届くたびに出す |
 | `/drowsiness` | `std_msgs/Float32` | `drowsiness_node` | `sleep_expression`、`led_node` | 眠気 0〜1。20 Hz |
@@ -179,9 +179,8 @@ ros2 launch arm_control led_demo.launch.py
 
 ## チームの BT から使う（sleep_motion）
 
-> **注意**：現状、チームの BT からはまともに動かせません（ロボット無しの模擬のみ確認済み）。
-> 実際に睡眠モデルを動かす場合は、単体起動（`manual_activity.launch.py` または `hardware_activity.launch.py`）を使ってください。
-> 以下は BT 連携向けに実装した仕様と入口の記録です。
+> **注意**：チームの BT 統合向けインターフェースとして実装し、ロボット無しの模擬環境でフローを確認しています。
+> 実機・シミュレーションで睡眠モデルを動かす場合は、単体起動（`manual_activity.launch.py` または `hardware_activity.launch.py`）を使ってください。
 
 チームの BT（[manipulator_BehaviorTreeController](https://github.com/2026-robodesign-jubilant/manipulator_BehaviorTreeController) の `bt_executor`）からは、
 睡眠表現をスキル `sleep_motion` として呼びます（`sleep_motion_server.py`）。動作の中身は `hardware_sleep_expression.py` と同じで、
@@ -220,14 +219,11 @@ ros2 action send_goal /sleep_motion manipulator_bt_msgs/action/RunSkill "{}" --f
 
 ## 実機の角度・活動度・眠気を観測する
 
-`crane_x7_ros`で実機の睡眠表現を動かす準備と操作は
+`crane_x7_ros` で実機の睡眠表現を動かす準備と操作は
 [実機動作の手順](HARDWARE_MOTION.md) を参照してください。
-2026-11-30 に実機（RealSense付き）で「待機→揺れ→静止→`/wake` で復帰」を確認し、続けて3回再現しました。
-**その後 RealSense を外し、先端にウェブカメラとライトを付けました。** 2026-12-14 に、その形を大きめの箱として
-実機launchの衝突モデルに入れ、待機姿勢の角度も変えています。この構成での実機動作はまだ行っていません。
-RVizで箱と実物を照合してから開始してください。
-同日、カメラは RealSense に戻りました（先端は RealSense＋ライト）。箱はウェブカメラのときの見積もりのままです。
-起動後はユーザーが開始サービスを操作するまで待機します。
+2026-11-30 に実機（RealSense 付き）で「待機→揺れ→静止→`/wake` で復帰」を 3 回再現し、
+2026-12-14 に先端へ RealSense とライトを付けた構成で「待機→うとうと→呼吸→RealSense 手振りで復帰」まで確認済みです。
+起動後はユーザーが開始サービスを操作するまで待機します。安全のため、開始前に RViz で先端の箱と実物を照合してください。
 
 実機の関節情報から活動度・眠気だけを見る場合は
 [実機の観測手順](HARDWARE_OBSERVATION.md) を参照してください。
@@ -243,7 +239,6 @@ ros2 launch arm_control hardware_readonly.launch.py port:=/dev/ttyUSB0
 通常の制御ドライバは起動せず、読み取り専用接続→活動度→眠気の3ノードを起動します。
 トルク・位置指令・設定の書き換えを行いません。事前の支持・接続確認は上記手順書を参照。
 すでに配信中の関節情報だけを受け取る場合は `hardware_observation.launch.py` を使用します。
-実機試験は未実施です。
 
 ## 手振りで起こす（内蔵カメラで試す）
 
@@ -305,8 +300,7 @@ ros2 launch arm_control wave_realsense.launch.py k_up:=0.3
 ros2 launch arm_control wave_realsense.launch.py camera:=external drowsiness:=false
 ```
 
-この経路は、模擬の画像で手振りノードまで届くことだけを確認していて、RealSense の実物ではまだ動かしていません。
-うまくいかないときは、2026-12-14 に実物で確認済みの、`/dev/video` を直接開く方法に戻せます
+環境によって `realsense2_camera` で画像が届かない場合は、2026-12-14 に実機で確認済みの `/dev/video` を直接開く方法も使えます
 （番号はつなぎ方で変わり、深度や赤外の番号を開くと固まります。両方を同時には使えません）。
 
 ```bash

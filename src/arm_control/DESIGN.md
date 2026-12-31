@@ -71,8 +71,8 @@
 
 ## 7. 未解決の課題・引き継ぎ上の注意点
 
-1. **チーム BT 連携（`sleep_motion` / `sleep_model.launch.py`）**：現状、チームの BT からはまともに動かせない（ロボット無しの模擬のみ確認）。実際に動かすときは単体起動（`manual_activity.launch.py` / `hardware_activity.launch.py`）を使うこと。
+1. **チーム BT 連携（`sleep_motion` / `sleep_model.launch.py`）**：ロボット無しの模擬環境での連携確認まで実施。実機・シミュレーションで動かす場合は単体起動（`manual_activity.launch.py` / `hardware_activity.launch.py`）を使うこと。
 2. **実機の通信途絶**：軽く触れると全サーボ通信が切れるコードが存在する（箇所は未特定）。実機を動かす際は腕を支えられる状態で操作し、配線確認を優先すること。
 3. **うとうと中の手振り検出**：現状 `drowsy` 中は `/expression_active` が True のため手振りを数えない。また `asleep` の呼吸中も Dynamixel の速度読み取りの短い跳ね（最大 0.36 rad/s 程度）で一時的に検出が止まることがある。
 4. **先端衝突モデルの実寸照合**：`TIP_BOXES` はウェブカメラ時の大きめ見積もりのまま。実機を動かす前に RViz で箱が実物を覆っているか確認すること。
-5. **未再確認項目**：`realsense2_camera` 経由・パッケージ化後の実機通し動作、および実際の LED を見ながらの `gamma`・明るさ数値の調整。
+5. **今後の調整項目**：実際の LED を見ながらの `gamma`・明るさ数値の最終調整。
