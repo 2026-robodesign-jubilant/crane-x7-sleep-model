@@ -5,8 +5,26 @@
 このフォルダは ROS 2 パッケージ `arm_control`（ament_cmake）です。ビルドすると、どのフォルダからでも
 `ros2 launch arm_control <名前>.launch.py` と `ros2 run arm_control <名前>.py` で起動できます。
 ノードは Python スクリプトのままで、launch は `launch/` にあります。
+機能ごとの概要と単体での起動方法は、ルートの [README.md](../../README.md#機能ごとの使い方と単体での起動方法) にまとめています。
 `colcon build --symlink-install` なら、スクリプトや launch の書き換えはビルドし直さずに反映されます。
 スクリプトや launch を新しく足したときは、スクリプトを `CMakeLists.txt` に書いてビルドし直します。
+
+## launch ファイル一覧
+
+| launch ファイル | 用途 |
+|---|---|
+| `manual_activity.launch.py` | シミュレーション一式（Gazebo・RViz・活動度・眠気・LED・グラフ・睡眠表現。`ROS_DOMAIN_ID=87`） |
+| `activity_check.launch.py` | GUI なしの Gazebo で活動度・眠気だけを確認 |
+| `led_demo.launch.py` | Gazebo なしで眠気＋LED 画面（＋任意で STM32 シリアル）を確認（`ROS_DOMAIN_ID=87`） |
+| `wave_webcam.launch.py` | 内蔵カメラ（または `/dev/videoN`）で手振り検出→`/wake`（`drowsiness:=false` で他 launch と併用可） |
+| `wave_realsense.launch.py` | RealSense（`realsense2_camera` 経由）で手振り検出→`/wake`（`camera:=external` で共有カメラ受信） |
+| `sleep_model.launch.py` | チーム BT 統合用（活動度・眠気・LED・手振り・`sleep_motion` スキル。ロボット本体は起動しない） |
+| `hardware_activity.launch.py` | 実機一式（ドライバ・MoveIt・活動度・眠気・LED・実機睡眠表現。開始サービスで動作開始） |
+| `hardware_preview.launch.py` | 実機の現在角度を RViz で読み取り専用プレビュー（ドライバ・MoveIt は起動しない） |
+| `hardware_readonly.launch.py` | 実機から読み取り専用で角度→活動度→眠気を観測（`source:=mock` で実機なし実行可） |
+| `hardware_observation.launch.py` | 既に配信中の `/joint_states` から活動度・眠気だけを別名前空間で観測 |
+| `hardware_control.launch.py` | 公式 `crane_x7_control.launch.py` に `control_update_rate` を足した内部用 launch |
+| `gazebo_with_table.launch.py` | 公式 `crane_x7_with_table.launch.py` に `gazebo_gui` を足した内部用 launch |
 
 ## セットアップ
 
@@ -54,8 +72,8 @@ Gazebo、RViz、活動度・眠気ノード、LEDノード、グラフ、LEDの�
 `led_node.py` は `/sleep_state` と `/drowsiness` から LED の明るさ（0〜1）を作り、`/led_brightness` に配信します。
 起きている間は常に点灯、うとうと中は眠いほど暗く（0.8→0.3）ときどきまばたき（3〜6秒おき）、
 眠っている間は約4秒周期で0.05〜0.4をゆっくり往復します。グラフに `LED` として表示されます。
-実際の LED はマイコン（STM32）が光らせます。マイコン側は別の担当で、こちらは `led_serial_node.py` が明るさをシリアルで送るまで
-（launch に `led_port:=/dev/ttyACM0`）。形式は [LED_SERIAL.md](LED_SERIAL.md)（マイコン担当とは未合意の案、実物での確認はまだ）。
+実際の LED はマイコン（STM32。プログラムは [micon_for_light](https://github.com/2026-robodesign-jubilant/micon_for_light)）が光らせます。こちらは `led_serial_node.py` が明るさをシリアルで送ります
+（launch に `led_port:=/dev/ttyACM0`）。形式は [LED_SERIAL.md](LED_SERIAL.md)（2026-12-07 に実物の STM32 で動作確認済み）。
 LED がなくても、`simulation/led_viewer.py` の画面で丸いLEDがその明るさで光ります（下の帯は直近10秒の明るさ）。
 手動launchで一緒に起動し、`led_view:=false` で止められます。Gazebo なしで光り方だけを見るときは次を使います
 （眠気ノード・LEDノード・画面だけ。既定の `k_up:=0.1` で約9秒でうとうと、約19秒で眠る）。
@@ -153,9 +171,9 @@ ros2 launch arm_control led_demo.launch.py
   数えてしまい、動いている間は手振りの判定も止まります。また、同じコントローラへ2つのノードが軌道を送ると
   取り合いになります。事前に相談してください。
 - `drowsiness_node` は同じ `ROS_DOMAIN_ID` 内で1つだけ起動します。シミュレーションの launch は `ROS_DOMAIN_ID` を 87 に固定しています。
-- 今は、手振り用（`wave_webcam.launch.py`）と実機用・シミュレーション用の launch が別々です。`wave_webcam.launch.py` も
-  `drowsiness_node` を起動するため、同じ `ROS_DOMAIN_ID` で同時に動かすと `drowsiness_node` が2つになってしまいます。
-  これらをまとめる launch は未作成です。
+- 手振り用（`wave_webcam.launch.py` / `wave_realsense.launch.py`）は既定で `drowsiness_node` も起動するため、
+  実機用（`hardware_activity.launch.py`）やシミュレーション用（`manual_activity.launch.py`）と同時に動かすときは
+  必ず `drowsiness:=false` を付けてください。チーム BT 統合では、これらをまとめて起動する `sleep_model.launch.py` を使います。
 - 実機の観測だけの launch（`hardware_observation.launch.py`）は、トピックを `/hardware_observation/...` の下へ分けます。
   本番で動いているトピックとは混ざりません。
 

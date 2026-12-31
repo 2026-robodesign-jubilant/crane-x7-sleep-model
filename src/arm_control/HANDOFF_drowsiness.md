@@ -1,5 +1,13 @@
 # 引き継ぎ：眠気（内部状態）と活動度の実装
 
+## 2026-12-31：後輩向けの README 整備と `feat/wave-realsense-ros` の `main` 統合（ブランチ `docs/handover-readme`）
+
+- 2026-12-14 の方針どおり、コード・リポジトリは分けず、後輩が機能単位で再利用しやすいようドキュメントを整備した。
+- `feat/wave-realsense-ros`（`crane_x7_ros` サブモジュール化、`arm_control` パッケージ化、`wave_realsense.launch.py`、`sleep_motion` スキルと `sleep_model.launch.py`）を `main` へ統合する前提で、ルートの `README.md` からブランチ注意書きを削除した。
+- ルートの `README.md` に「機能ごとの使い方と単体での起動方法」（1. 眠気モデル／2. 手振り検出／3. LED 表現／4. 睡眠表現）と主な資料への案内を追加し、`asleep` の動き（呼吸モーション）や実機確認状況の記載を現行実装へ合わせた。
+- `src/arm_control/README.md` に全 12 本の launch ファイル一覧とルート README への導線を追加し、LED 実物確認済み・`sleep_model.launch.py` 追加済みに合わせて古い記述を更新した。
+- 資料のみの変更（コード・launch の変更なし）。
+
 ## 2026-12-18：手振りのカメラを realsense2_camera 経由に（ブランチ `feat/wave-realsense-ros`）
 
 - かいとさんの依頼。これまでは RealSense のカラー画像を `webcam_publisher.py` が `/dev/video8` として直接開いていた
