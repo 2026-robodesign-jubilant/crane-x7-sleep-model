@@ -152,7 +152,7 @@ ros2 run arm_control led_serial_node.py --ros-args -p port:=/dev/ttyACM0
 - [src/arm_control/HARDWARE_OBSERVATION.md](src/arm_control/HARDWARE_OBSERVATION.md) — 実機の角度・活動度・眠気を読み取り専用で観測する手順
 - [src/arm_control/LED_SERIAL.md](src/arm_control/LED_SERIAL.md) — STM32 マイコンへのシリアル通信仕様
 - [src/arm_control/THIRD_PARTY.md](src/arm_control/THIRD_PARTY.md) — 依存パッケージの固定コミットと公式 launch 由来のファイル
-- [src/arm_control/AGENT.md](src/arm_control/AGENT.md) / [src/arm_control/HANDOFF_drowsiness.md](src/arm_control/HANDOFF_drowsiness.md) — 設計方針・開発経緯・引き継ぎメモ
+- [src/arm_control/DESIGN.md](src/arm_control/DESIGN.md) — 設計判断の結論と未解決課題
 
 ## セットアップ
 

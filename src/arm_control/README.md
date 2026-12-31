@@ -339,15 +339,11 @@ python3 src/arm_control/simulation/test_sleep_expression.py
 `simulation/verify_*.py` は起動中のGazeboで関節を動かす検証です。
 生成される `simulation/results/`、ワークスペースの `build/`・`install/`・`log/` はコミット対象外です。
 
-## 引き継ぎ資料
+## 設計資料
 
-- [HANDOFF_drowsiness.md](HANDOFF_drowsiness.md): 実装・検証の引き継ぎ
-- [AGENT.md](AGENT.md): 設計方針・合意事項・進め方の記録（一部は以前の表現の説明）
-- [README_ros2_ws.md](README_ros2_ws.md): 移行前のREADMEの記録
+- [DESIGN.md](DESIGN.md): 設計判断の結論と未解決課題
 
 ## エージェントと作業を続ける
 
-Codex や Claude Code で、このリポジトリのルートを作業フォルダとして開いてください。
-ルートの `AGENTS.md` が、アーム作業の指示・設計・引き継ぎ資料への入口です。
-`src/arm_control/` から開始する場合も、そのフォルダの `AGENTS.md` に同じ案内があります。
-保存した設計・進め方は資料で引き継ぎます。チャット全文や、このチャットの作業フォルダの設定はファイルコピーでは移りません。
+Codex や Claude Code などで作業するときは、このリポジトリのルートを作業フォルダとして開いてください。
+ルートの [AGENTS.md](../../AGENTS.md) に構成・安全ルール・テストコマンドをまとめています。
